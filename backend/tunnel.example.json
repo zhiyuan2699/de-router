@@ -1,0 +1,9 @@
+{
+  "frp_server": "frp.example.com",
+  "frp_server_port": "7000",
+  "frp_token": "********",
+  "frp_http_port": "8080",
+  "frp_tls": true,
+  "frp_enabled": true,
+  "cf_enabled": true
+}

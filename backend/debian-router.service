@@ -1,0 +1,25 @@
+[Unit]
+Description=DebianRouter Control Service
+Documentation=https://example.local/debian-router
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/debian-router/backend
+Environment=STATIC_DIR=/opt/debian-router
+Environment=CONFIG_PATH=/etc/debian-router/config.json
+Environment=IPV6_CONFIG_PATH=/etc/debian-router/ipv6.json
+Environment=DDNS_CONFIG_PATH=/etc/debian-router/ddns.json
+Environment=TUNNEL_CONFIG_PATH=/etc/debian-router/tunnel.json
+Environment=REBOOT_CONFIG_PATH=/etc/debian-router/reboot.json
+Environment=BIND_ADDR=127.0.0.1:8080
+ExecStart=/opt/debian-router/backend/target/release/debian-router
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

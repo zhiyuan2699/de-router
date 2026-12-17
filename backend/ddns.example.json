@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "provider": "阿里云 DNS",
+  "domain": "home.example.com",
+  "record_type": "A（IPv4）",
+  "ttl": "600 秒",
+  "interval": "5 分钟",
+  "access_id": "********",
+  "access_secret": "********",
+  "ip_service": "myip.ipip.net",
+  "ipv6": true,
+  "force": false
+}

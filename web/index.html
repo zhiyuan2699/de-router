@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeRouter 管理系统</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .hw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .hw-col { min-width: 0; }
+    .hw-title { font-size: 12px; color: #8a94a6; margin-bottom: 8px; }
+    .hw-main { font-size: 26px; font-weight: 600; color: #1c2434; line-height: 1.1; }
+    .hw-main small { font-size: 13px; font-weight: 400; color: #8a94a6; margin-left: 2px; }
+    .hw-sub { font-size: 12px; color: #6b7789; margin-top: 6px; word-break: break-all; }
+    .hw-disks { display: flex; flex-direction: column; gap: 9px; margin-top: 2px; }
+    .hw-disk-row { font-size: 12px; color: #4a5568; }
+    .hw-disk-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .hw-disk-top b { flex: 0 0 auto; }
+    .hw-disk-top span { flex: 0 0 auto; white-space: nowrap; color: #8a94a6; }
+    .hw-disk-sub { font-size: 11px; color: #9aa5b5; margin-top: 3px; }
+    .hw-disk-bar { height: 5px; border-radius: 3px; background: #eef1f6; overflow: hidden; }
+    .hw-disk-bar span { display: block; height: 100%; background: #2f80ed; border-radius: 3px; }
+    .hw-disk-bar span.warn { background: #f0a020; }
+    .hw-disk-bar span.danger { background: #e04f4f; }
+    @media (max-width: 900px) { .hw-grid { grid-template-columns: 1fr; gap: 16px; } }
+    .login-mask { position: fixed; inset: 0; background: rgba(16, 24, 40, 0.55); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+    .login-box { width: 320px; background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
+    .login-box h3 { margin: 0 0 6px; font-size: 17px; color: #1c2434; }
+    .login-box p { margin: 0 0 16px; font-size: 12px; color: #8a94a6; }
+    .login-box input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px; margin-bottom: 10px; border: 1px solid #dfe3ea; border-radius: 6px; font-size: 14px; outline: none; }
+    .login-box input:focus { border-color: #2f80ed; }
+    .login-err { min-height: 16px; font-size: 12px; color: #e04f4f; margin-bottom: 8px; }
+    .login-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" fill="currentColor"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 10h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm2 3v2h2v-2H6zm0-10v2h2V6H6z" fill="currentColor"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 5v2h14v-2c0-3-3-5-7-5zm8-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm1 2c3 .4 5 2.2 5 5v1h-4v-2c0-1.6-.4-2.9-1-4z" fill="currentColor"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5V2zm8 2v4h4l-4-4zM8 12h8v2H8zm0 4h8v2H8z" fill="currentColor"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3 3 3 0 0 0 2 2.8V11H5a2 2 0 0 0-2 2v2h4v-2H6v-1h12v1h-1v2h4v-2a2 2 0 0 0-2-2h-6V7.8A3 3 0 0 0 15 5a3 3 0 0 0-3-3zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm14 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" fill="currentColor"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm12 12a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM7.5 8.2A5 5 0 0 0 12 11h3a3 3 0 0 1 3 3v1h2v-1a5 5 0 0 0-5-5h-3a3 3 0 0 1-2.7-1.7z" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1 13-3-3 1.4-1.4L11 12.2l4.6-4.6L17 9l-6 6z" fill="currentColor"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.5 12.5l1.4 1.4a7.2 7.2 0 0 1 10.2 0l1.4-1.4a9.2 9.2 0 0 0-13 0zM2 9l1.4 1.4a12 12 0 0 1 17.2 0L22 9a14 14 0 0 0-20 0z" fill="currentColor"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4a9 9 0 0 0-.2-1.8l2-1.5-2-3.4-2.4 1a9 9 0 0 0-1.6-.9L16.5 3h-4l-.3 2.4a9 9 0 0 0-1.6.9l-2.4-1-2 3.4 2 1.5A9 9 0 0 0 8 12c0 .6.1 1.2.2 1.8l-2 1.5 2 3.4 2.4-1c.5.4 1 .7 1.6.9l.3 2.4h4l.3-2.4c.6-.2 1.1-.5 1.6-.9l2.4 1 2-3.4-2-1.5c.1-.6.2-1.2.2-1.8z" fill="currentColor"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4v2h-2.8l-2.1 5.6L11 9.2 8.8 14H3v-2z" fill="currentColor"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.6 6.4A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.8-4.2L13 11h8V3l-3.4 3.4z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4z" fill="currentColor"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z" fill="currentColor"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v7a2 2 0 1 1-4 0V4a2 2 0 0 1 2-2zM6.3 5.7 7.7 7a7 7 0 1 0 8.6 0l1.4-1.3a9 9 0 1 1-11.4 0z" fill="currentColor"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M11 3h2v9l3.5-3.5 1.4 1.4L12 16l-5.9-6.1 1.4-1.4L11 12V3zM4 18h16v3H4v-3z" fill="currentColor"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DR</div>
+        <div class="brand-text"><strong>DeRouter</strong><span>路由管理系统 v0.2</span></div>
+      </div>
+      <nav class="nav" id="nav">
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="status">系统状态<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="status">
+            <a class="nav-item active" data-page="overview" data-crumb="系统状态 / 概览"><svg class="ico"><use href="#i-grid"></use></svg><span>概览</span></a>
+            <a class="nav-item" data-page="logs" data-crumb="系统状态 / 系统日志"><svg class="ico"><use href="#i-file"></use></svg><span>系统日志</span></a>
+            <a class="nav-item" data-page="hosts" data-crumb="系统状态 / 主机监控"><svg class="ico"><use href="#i-users"></use></svg><span>主机监控</span></a>
+            <a class="nav-item" data-page="flow" data-crumb="系统状态 / 实时监控"><svg class="ico"><use href="#i-activity"></use></svg><span>实时监控</span></a>
+            <a class="nav-item" data-page="protocols" data-crumb="系统状态 / 应用统计"><svg class="ico"><use href="#i-route"></use></svg><span>应用统计</span></a>
+            <a class="nav-item" data-page="connections" data-crumb="系统状态 / 连接分析"><svg class="ico"><use href="#i-activity"></use></svg><span>连接分析</span></a>
+            <a class="nav-item" data-page="interfaces" data-crumb="系统状态 / 接口概览"><svg class="ico"><use href="#i-network"></use></svg><span>接口概览</span></a>
+            <a class="nav-item" data-page="vif" data-crumb="系统状态 / 虚拟接口"><svg class="ico"><use href="#i-server"></use></svg><span>虚拟接口</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="network">网络设置<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="network">
+            <a class="nav-item" data-page="network" data-crumb="网络设置 / 接口设置"><svg class="ico"><use href="#i-server"></use></svg><span>接口设置</span></a>
+            <a class="nav-item" data-page="dhcp" data-crumb="网络设置 / DHCP 与 DNS"><svg class="ico"><use href="#i-network"></use></svg><span>DHCP 与 DNS</span></a>
+            <a class="nav-item" data-page="ipv6" data-crumb="网络设置 / IPv6 设置"><svg class="ico"><use href="#i-network"></use></svg><span>IPv6 设置</span></a>
+            <a class="nav-item" data-page="routes" data-crumb="网络设置 / 静态路由"><svg class="ico"><use href="#i-route"></use></svg><span>静态路由</span></a>
+            <a class="nav-item" data-page="ddns" data-crumb="网络设置 / DDNS 设置"><svg class="ico"><use href="#i-settings"></use></svg><span>DDNS 设置</span></a>
+            <a class="nav-item" data-page="binding" data-crumb="网络设置 / 网卡绑定"><svg class="ico"><use href="#i-route"></use></svg><span>网卡绑定</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="multi">流控多线<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="multi">
+            <a class="nav-item" data-page="multiline" data-crumb="流控多线 / 多线策略"><svg class="ico"><use href="#i-activity"></use></svg><span>多线策略</span></a>
+            <a class="nav-item" data-page="qos" data-crumb="流控多线 / 智能流控"><svg class="ico"><use href="#i-settings"></use></svg><span>智能流控</span></a>
+            <a class="nav-item" data-page="appsplit" data-crumb="流控多线 / 应用分流"><svg class="ico"><use href="#i-network"></use></svg><span>应用分流</span></a>
+            <a class="nav-item" data-page="detect" data-crumb="流控多线 / 线路侦测"><svg class="ico"><use href="#i-activity"></use></svg><span>线路侦测</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="security">网络安全<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="security">
+            <a class="nav-item" data-page="firewall" data-crumb="网络安全 / 防火墙"><svg class="ico"><use href="#i-shield"></use></svg><span>防火墙</span></a>
+            <a class="nav-item" data-page="acl" data-crumb="网络安全 / 访问控制"><svg class="ico"><use href="#i-users"></use></svg><span>访问控制</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="vpn">虚拟专网<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="vpn">
+            <a class="nav-item" data-page="vpn" data-crumb="虚拟专网 / 总览"><svg class="ico"><use href="#i-grid"></use></svg><span>总览</span></a>
+            <a class="nav-item" data-page="openvpn" data-crumb="虚拟专网 / OpenVPN"><svg class="ico"><use href="#i-file"></use></svg><span>OpenVPN</span></a>
+            <a class="nav-item" data-page="wireguard" data-crumb="虚拟专网 / WireGuard"><svg class="ico"><use href="#i-shield"></use></svg><span>WireGuard</span></a>
+            <a class="nav-item" data-page="easytier" data-crumb="虚拟专网 / EasyTier"><svg class="ico"><use href="#i-network"></use></svg><span>EasyTier</span></a>
+            <a class="nav-item" data-page="nps" data-crumb="虚拟专网 / NPS 与 NPC"><svg class="ico"><use href="#i-route"></use></svg><span>NPS 与 NPC</span></a>
+            <a class="nav-item" data-page="mihomo" data-crumb="虚拟专网 / Mihomo"><svg class="ico"><use href="#i-settings"></use></svg><span>Mihomo</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="tunnel">内网穿透<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="tunnel">
+            <a class="nav-item" data-page="tunnel" data-crumb="内网穿透 / 穿透总览"><svg class="ico"><use href="#i-route"></use></svg><span>穿透总览</span></a>
+            <a class="nav-item" data-page="frp" data-crumb="内网穿透 / FRP"><svg class="ico"><use href="#i-network"></use></svg><span>FRP</span></a>
+            <a class="nav-item" data-page="cftunnel" data-crumb="内网穿透 / Cloudflare Tunnel"><svg class="ico"><use href="#i-shield"></use></svg><span>Cloudflare Tunnel</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="wireless">无线设置<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="wireless">
+            <a class="nav-item" data-page="wireless" data-crumb="无线设置 / SSID 管理"><svg class="ico"><use href="#i-wifi"></use></svg><span>SSID 管理</span></a>
+            <a class="nav-item" data-page="radio" data-crumb="无线设置 / 射频设置"><svg class="ico"><use href="#i-settings"></use></svg><span>射频设置</span></a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-title nav-expand" data-group="system">系统管理<span class="caret">▾</span></div>
+          <div class="nav-children" data-children="system">
+            <a class="nav-item" data-page="system" data-crumb="系统管理 / 系统维护"><svg class="ico"><use href="#i-power"></use></svg><span>系统维护</span></a>
+            <a class="nav-item" data-page="ping" data-crumb="系统管理 / 长PING"><svg class="ico"><use href="#i-activity"></use></svg><span>长PING</span></a>
+            <a class="nav-item" data-page="tasks" data-crumb="系统管理 / 定时任务"><svg class="ico"><use href="#i-file"></use></svg><span>定时任务</span></a>
+            <a class="nav-item" data-page="reboot" data-crumb="系统管理 / 重启与定时"><svg class="ico"><use href="#i-refresh"></use></svg><span>重启与定时</span></a>
+            <a class="nav-item" data-page="admin" data-crumb="系统管理 / 管理员"><svg class="ico"><use href="#i-users"></use></svg><span>管理员</span></a>
+            <a class="nav-item" data-page="ddnslog" data-crumb="系统管理 / 更新记录"><svg class="ico"><use href="#i-file"></use></svg><span>更新记录</span></a>
+          </div>
+        </div>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="foot-line"><span class="dot dot-ok"></span> 控制服务已连接</div>
+        <div class="foot-sub">Debian · x86_64</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="展开菜单"><svg class="ico"><use href="#i-grid"></use></svg></button>
+        <div class="crumb" id="crumb">系统状态 / 概览</div>
+        <div class="top-actions">
+          <span class="run-status"><span class="dot dot-ok"></span> 运行正常</span>
+          <span class="source" id="dataSource">演示数据</span>
+          <span class="clock" id="clock">--:--:--</span>
+          <span class="avatar">admin</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- 概览 -->
+        <section class="page active" id="page-overview">
+          <div class="page-head">
+            <div><h1>概览</h1><p>系统实时运行状态与网络流量总览</p></div>
+            <div class="head-actions">
+              <select class="select" id="rangeSelect"><option>最近 1 小时</option><option>最近 6 小时</option><option>最近 24 小时</option></select>
+              <button class="btn btn-primary" id="refreshBtn"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button>
+            </div>
+          </div>
+          <div class="card health-card">
+            <div class="health-ring">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+                <circle cx="60" cy="60" r="52" class="ring-fg" id="healthRing"></circle>
+              </svg>
+              <div class="health-score"><b id="healthScore">--</b><small>分</small></div>
+            </div>
+            <div class="health-body">
+              <h2>综合健康 <span class="badge badge-muted" id="healthLevel">评估中</span></h2>
+              <p id="healthHint">正在采集系统状态…</p>
+              <div class="health-items" id="healthItems"></div>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-label">系统运行时间</div><div class="stat-value" id="statUptime">12 天 06:24:18</div><div class="stat-foot" id="statBootFoot">最后一次启动：--</div></div>
+            <div class="stat-card"><div class="stat-label">CPU 使用率</div><div class="stat-value"><span id="statCpu">18</span><small>%</small></div><div class="progress"><span id="cpuBar" style="width:18%"></span></div><div class="stat-foot" id="statCpuFoot">-- 核 · 负载 --</div></div>
+            <div class="stat-card"><div class="stat-label">内存使用率</div><div class="stat-value"><span id="statMem">42</span><small>%</small></div><div class="progress"><span id="memBar" style="width:42%"></span></div><div class="stat-foot" id="statMemFoot">-- / --</div></div>
+            <div class="stat-card"><div class="stat-label">在线终端</div><div class="stat-value"><span id="statClients">24</span><small> 台</small></div><div class="stat-foot" id="statClientsFoot">局域网 ARP 表可见设备</div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h2>系统硬件</h2><span class="stat-foot" id="hwStamp">--</span></div>
+            <div class="hw-grid">
+              <div class="hw-col">
+                <div class="hw-title">CPU 温度</div>
+                <div class="hw-main"><span id="hwCpuTemp">--</span><small>°C</small></div>
+                <div class="hw-sub" id="hwCpuModel">--</div>
+                <div class="hw-sub" id="hwCores">--</div>
+                <div class="hw-sub" id="hwLoad">--</div>
+              </div>
+              <div class="hw-col">
+                <div class="hw-title">内存占用</div>
+                <div class="hw-main"><span id="hwMemPercent">--</span><small>%</small></div>
+                <div class="progress" style="margin-top:10px"><span id="hwMemBar" style="width:0%"></span></div>
+                <div class="hw-sub" id="hwMemDetail">--</div>
+                <div class="hw-sub" id="hwMemAvail">--</div>
+              </div>
+              <div class="hw-col">
+                <div class="hw-title">存储</div>
+                <div class="hw-disks" id="hwDisks"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>实时流量</h2><div class="legend"><span class="legend-item"><i class="legend-dot down"></i>下载</span><span class="legend-item"><i class="legend-dot up"></i>上传</span></div></div>
+              <div class="chart-wrap">
+                <svg id="trafficChart" viewBox="0 0 640 200" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="downFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f80ed" stop-opacity="0.28"/><stop offset="1" stop-color="#2f80ed" stop-opacity="0"/></linearGradient>
+                    <linearGradient id="upFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27ae60" stop-opacity="0.22"/><stop offset="1" stop-color="#27ae60" stop-opacity="0"/></linearGradient>
+                  </defs>
+                  <g class="grid-lines"><line x1="0" y1="40" x2="640" y2="40"/><line x1="0" y1="90" x2="640" y2="90"/><line x1="0" y1="140" x2="640" y2="140"/><line x1="0" y1="190" x2="640" y2="190"/></g>
+                  <path id="downArea" fill="url(#downFill)"></path><path id="upArea" fill="url(#upFill)"></path>
+                  <polyline id="downLine" fill="none" stroke="#2f80ed" stroke-width="2.5"></polyline><polyline id="upLine" fill="none" stroke="#27ae60" stroke-width="2.5"></polyline>
+                </svg>
+              </div>
+              <div class="chart-foot"><span>当前下载 <b id="downNow">0</b> Mbps</span><span>当前上传 <b id="upNow">0</b> Mbps</span><span>峰值 <b id="peakNow">0</b> Mbps</span></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>WAN 线路</h2><span class="badge badge-ok" id="wanBadge">--</span></div>
+              <div class="wan-list" id="wanList"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h2>终端流量排行</h2><a class="link" data-go="hosts">全部设备</a></div>
+            <table class="table"><thead><tr><th>设备</th><th>类型</th><th>在用应用</th><th>下行</th><th>上行</th><th>合计</th></tr></thead><tbody id="topDevBody">
+              <tr><td colspan="6">正在统计代理流量…</td></tr>
+            </tbody></table>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>接口状态</h2><a class="link" data-go="interfaces">查看详情</a></div>
+              <table class="table"><thead><tr><th>接口</th><th>IP 地址</th><th>协商速率</th><th>流量</th><th>状态</th></tr></thead><tbody id="overviewIfaces">
+                <tr><td><b>LAN</b><br><small>eth0</small></td><td>192.168.1.1/24</td><td>1000M 全双工</td><td>304.2 MB</td><td><span class="badge badge-ok">正常</span></td></tr>
+                <tr><td><b>WAN1</b><br><small>eth4</small></td><td>223.104.x.x</td><td>1000M 全双工</td><td>5.80 GB</td><td><span class="badge badge-ok">正常</span></td></tr>
+                <tr><td><b>WAN2</b><br><small>eth5</small></td><td>111.206.x.x</td><td>1000M 全双工</td><td>1.24 GB</td><td><span class="badge badge-ok">正常</span></td></tr>
+              </tbody></table>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>最近日志</h2><a class="link" data-go="logs">全部日志</a></div>
+              <ul class="log-list" id="recentLogs">
+                <li>正在读取系统日志…</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 物理接口 -->
+        <section class="page" id="page-interfaces">
+          <div class="page-head"><div><h1>接口概览</h1><p>查看网卡速率、流量与连接状态</p></div><button class="btn" id="ifaceRefresh"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">物理接口</div><div class="stat-value">6</div><div class="stat-foot">已绑定 4 · 空闲 2</div></div>
+            <div class="stat-card"><div class="stat-label">WAN 接口</div><div class="stat-value">2</div><div class="stat-foot">全部在线</div></div>
+            <div class="stat-card"><div class="stat-label">累计接收</div><div class="stat-value">7.3 <small>GB</small></div><div class="stat-foot">自上次启动</div></div>
+            <div class="stat-card"><div class="stat-label">当前连接数</div><div class="stat-value">6,233</div><div class="stat-foot">含 NAT 会话</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>接口列表</h2><div class="toolbar" id="ifaceFilter">
+              <button class="chip active" data-filter-group="iface" data-filter="all">全部</button>
+              <button class="chip" data-filter-group="iface" data-filter="LAN">LAN</button>
+              <button class="chip" data-filter-group="iface" data-filter="WAN">WAN</button>
+              <button class="chip" data-filter-group="iface" data-filter="未绑定">未绑定</button>
+            </div></div>
+            <table class="table"><thead><tr><th>接口</th><th>模式</th><th>IP 地址</th><th>协商速率</th><th>接收 / 发送</th><th>连接数</th><th>使用率</th><th>状态</th></tr></thead><tbody id="ifaceRows">
+              <tr data-role="LAN"><td><b>eth0</b></td><td>LAN</td><td>192.168.1.1/24</td><td>1000M 全双工</td><td>304.2 MB / 128.6 MB</td><td>1972</td><td><div class="mini-bar"><span style="width:32%"></span></div>32%</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr data-role="LAN"><td><b>eth1</b></td><td>LAN2</td><td>192.168.2.1/24</td><td>1000M 全双工</td><td>42.1 MB / 18.3 MB</td><td>216</td><td><div class="mini-bar"><span style="width:9%"></span></div>9%</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr data-role="未绑定"><td><b>eth2</b></td><td>未绑定</td><td>--</td><td>1000M 全双工</td><td>0 B / 0 B</td><td>0</td><td>0%</td><td><span class="badge badge-muted">空闲</span></td></tr>
+              <tr data-role="未绑定"><td><b>eth3</b></td><td>未绑定</td><td>--</td><td>100M 全双工</td><td>0 B / 0 B</td><td>0</td><td>0%</td><td><span class="badge badge-muted">空闲</span></td></tr>
+              <tr data-role="WAN"><td><b>eth4</b></td><td>WAN1</td><td>223.104.x.x</td><td>1000M 全双工</td><td>5.80 GB / 1.12 GB</td><td>3841</td><td><div class="mini-bar"><span style="width:61%"></span></div>61%</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr data-role="WAN"><td><b>eth5</b></td><td>WAN2</td><td>111.206.x.x</td><td>1000M 全双工</td><td>1.24 GB / 402 MB</td><td>1204</td><td><div class="mini-bar"><span style="width:21%"></span></div>21%</td><td><span class="badge badge-ok">正常</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 虚拟接口 -->
+        <section class="page" id="page-vif">
+          <div class="page-head"><div><h1>虚拟接口</h1><p>VLAN、网桥与 PPPoE 虚拟设备</p></div><button class="btn btn-primary" data-toast="新建虚拟接口窗口已打开"><svg class="ico"><use href="#i-plus"></use></svg>新建虚拟接口</button></div>
+          <div class="stat-grid stat-grid-3">
+            <div class="stat-card"><div class="stat-label">VLAN 接口</div><div class="stat-value">4</div><div class="stat-foot">基于 eth0 / eth1</div></div>
+            <div class="stat-card"><div class="stat-label">网桥</div><div class="stat-value">2</div><div class="stat-foot">br-lan · br-guest</div></div>
+            <div class="stat-card"><div class="stat-label">PPPoE 会话</div><div class="stat-value">2</div><div class="stat-foot">WAN1 / WAN2</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>虚拟接口列表</h2><span class="muted">共 8 个设备</span></div>
+            <table class="table"><thead><tr><th>接口</th><th>类型</th><th>父接口</th><th>VLAN ID</th><th>IP 地址</th><th>MAC 地址</th><th>状态</th></tr></thead><tbody>
+              <tr><td><b>br-lan</b></td><td>网桥</td><td>eth0, eth1</td><td>--</td><td>192.168.1.1/24</td><td>28:81:33:03:20:2A</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr><td><b>br-guest</b></td><td>网桥</td><td>eth1.20</td><td>20</td><td>192.168.2.1/24</td><td>3C:71:BF:22:08:91</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr><td><b>eth0.10</b></td><td>VLAN</td><td>eth0</td><td>10</td><td>192.168.10.1/24</td><td>28:81:33:03:20:2A</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr><td><b>eth1.20</b></td><td>VLAN</td><td>eth1</td><td>20</td><td>--</td><td>A0:1B:29:CC:4D:7E</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr><td><b>pppoe-wan1</b></td><td>PPPoE</td><td>eth4</td><td>--</td><td>223.104.x.x</td><td>00:00:00:00:00:00</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr><td><b>pppoe-wan2</b></td><td>PPPoE</td><td>eth5</td><td>--</td><td>111.206.x.x</td><td>00:00:00:00:00:00</td><td><span class="badge badge-ok">正常</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 主机监控 -->
+        <section class="page" id="page-hosts">
+          <div class="page-head">
+            <div><h1>主机监控</h1><p>设备类型与在用应用，依据 MAC 厂商、端口指纹、TTL 与 DNS 记录推断</p></div>
+            <div class="head-actions">
+              <div class="search-box"><svg class="ico"><use href="#i-search"></use></svg><input id="hostSearch" placeholder="搜索 IP / MAC / 厂商 / 应用"></div>
+              <button class="btn" id="devRefresh"><svg class="ico"><use href="#i-refresh"></use></svg>重新识别</button>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-label">手机 / 平板</div><div class="stat-value"><span id="statMobile">--</span><small> 台</small></div><div class="stat-foot">隐私 MAC 或移动厂商</div></div>
+            <div class="stat-card"><div class="stat-label">电脑</div><div class="stat-value"><span id="statPc">--</span><small> 台</small></div><div class="stat-foot">Windows / macOS / Linux</div></div>
+            <div class="stat-card"><div class="stat-label">虚拟机 / 服务器</div><div class="stat-value"><span id="statServer">--</span><small> 台</small></div><div class="stat-foot">含 NAS、软路由、容器</div></div>
+            <div class="stat-card"><div class="stat-label">其他 / 未知</div><div class="stat-value"><span id="statOther">--</span><small> 台</small></div><div class="stat-foot">物联网、网络设备</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>在线设备</h2><span class="stat-foot" id="devStamp">正在识别…</span></div>
+            <table class="table" id="devTable"><thead><tr><th>设备</th><th>类型 / 系统</th><th>厂商</th><th>在线</th><th>识别依据</th><th>在用应用</th><th>代理流量</th></tr></thead>
+              <tbody id="devBody">
+                <tr><td colspan="7">正在识别设备（首次约 4 秒）…</td></tr></tr>
+              </tbody></table>
+          </div>
+        </section>
+
+        <!-- 系统日志 -->
+        <section class="page" id="page-logs">
+          <div class="page-head"><div><h1>系统日志</h1><p>运行事件、安全告警与服务状态记录</p></div><div class="head-actions"><button class="btn" data-toast="日志已导出">导出</button></div></div>
+          <div class="card">
+            <div class="card-head"><h2>日志列表</h2><div class="toolbar">
+              <select class="select select-sm" id="logLevelFilter"><option value="all">全部级别</option><option value="info">信息</option><option value="warn">警告</option><option value="err">错误</option><option value="ok">正常</option></select>
+              <div class="search-box search-sm"><svg class="ico"><use href="#i-search"></use></svg><input id="logSearch" placeholder="搜索日志内容"></div>
+              <label class="check-line"><input type="checkbox" id="logAutoRefresh"> 自动刷新</label>
+            </div></div>
+            <table class="table"><thead><tr><th>时间</th><th>级别</th><th>模块</th><th>内容</th></tr></thead><tbody id="logRows">
+              <tr data-level="info"><td>2026-12-14 03:38:12</td><td><span class="log-level info">信息</span></td><td>pppd</td><td>WAN1 PPPoE 拨号成功，获取 IP 223.104.x.x</td></tr>
+              <tr data-level="warn"><td>2026-12-14 03:35:40</td><td><span class="log-level warn">警告</span></td><td>multiwans</td><td>WAN2 延迟升高至 180ms，已调整分流权重</td></tr>
+              <tr data-level="info"><td>2026-12-14 03:30:05</td><td><span class="log-level info">信息</span></td><td>dnsmasq</td><td>DHCP 租约更新：192.168.1.23 → office-pc-01</td></tr>
+              <tr data-level="err"><td>2026-12-14 03:25:51</td><td><span class="log-level err">错误</span></td><td>firewall</td><td>拦截来自 45.83.x.x 的异常访问请求</td></tr>
+              <tr data-level="ok"><td>2026-12-14 03:22:18</td><td><span class="log-level ok">正常</span></td><td>nftables</td><td>防火墙规则集加载完成，共 18 条</td></tr>
+              <tr data-level="info"><td>2026-12-14 03:12:44</td><td><span class="log-level info">信息</span></td><td>systemd</td><td>系统启动完成，debian-router 控制服务就绪</td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 连接与流量 -->
+        <section class="page" id="page-flow">
+          <div class="page-head"><div><h1>实时监控</h1><p>TCP / UDP 连接状态与 WAN / LAN 实时监控</p></div><div class="head-actions"><button class="btn" id="flowRefresh"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button></div></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">TCP 连接</div><div class="stat-value" id="flowTcp">--</div><div class="stat-foot">含监听与已建立</div></div>
+            <div class="stat-card"><div class="stat-label">UDP 套接字</div><div class="stat-value" id="flowUdp">--</div><div class="stat-foot">无连接协议</div></div>
+            <div class="stat-card"><div class="stat-label">WAN 实时</div><div class="stat-value" id="flowWanRate">-- <small>Mbps</small></div><div class="stat-foot" id="flowWanFoot">下载 / 上传</div></div>
+            <div class="stat-card"><div class="stat-label">LAN 实时</div><div class="stat-value" id="flowLanRate">-- <small>Mbps</small></div><div class="stat-foot" id="flowLanFoot">接收 / 发送</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>TCP / UDP 连接</h2><div class="toolbar" id="connFilter">
+              <button class="chip active" data-conn-filter="all">全部</button>
+              <button class="chip" data-conn-filter="TCP">TCP</button>
+              <button class="chip" data-conn-filter="UDP">UDP</button>
+              <button class="chip" data-conn-filter="LISTEN">LISTEN</button>
+              <button class="chip" data-conn-filter="ESTABLISHED">已建立</button>
+            </div></div>
+            <div class="notice" style="margin-bottom:12px">读取 <code>/proc/net/tcp</code>、<code>tcp6</code>、<code>udp</code>、<code>udp6</code>；<span id="connSummary">共 0 条连接</span>。</div>
+            <div class="table-wrap">
+              <table class="table"><thead><tr><th>协议</th><th>本地地址</th><th>远端地址</th><th>状态</th><th>inode</th></tr></thead><tbody id="connRows">
+                <tr data-proto="TCP" data-state="LISTEN"><td>TCP</td><td>0.0.0.0:80</td><td>0.0.0.0:0</td><td><span class="badge badge-blue">LISTEN</span></td><td>18234</td></tr>
+                <tr data-proto="TCP" data-state="ESTABLISHED"><td>TCP</td><td>192.168.1.1:8080</td><td>192.168.1.23:52314</td><td><span class="badge badge-ok">ESTABLISHED</span></td><td>20486</td></tr>
+                <tr data-proto="UDP" data-state="UDP"><td>UDP</td><td>0.0.0.0:53</td><td>0.0.0.0:0</td><td><span class="badge badge-muted">UDP</span></td><td>15320</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>WAN / LAN 流量</h2><div class="toolbar" id="flowFilter">
+              <button class="chip active" data-filter-group="flowrole" data-filter="all">全部</button>
+              <button class="chip" data-filter-group="flowrole" data-filter="WAN">WAN</button>
+              <button class="chip" data-filter-group="flowrole" data-filter="LAN">LAN</button>
+            </div></div>
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head"><h2>WAN 广域网</h2><span class="badge badge-blue">外网侧</span></div>
+                <div class="info-list">
+                  <div><span>累计下载</span><b id="flowWanTotalRx">--</b></div>
+                  <div><span>累计上传</span><b id="flowWanTotalTx">--</b></div>
+                  <div><span>实时下载</span><b id="flowWanRx">-- Mbps</b></div>
+                  <div><span>实时上传</span><b id="flowWanTx">-- Mbps</b></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>LAN 局域网</h2><span class="badge badge-ok">内网侧</span></div>
+                <div class="info-list">
+                  <div><span>累计接收</span><b id="flowLanTotalRx">--</b></div>
+                  <div><span>累计发送</span><b id="flowLanTotalTx">--</b></div>
+                  <div><span>实时接收</span><b id="flowLanRx">-- Mbps</b></div>
+                  <div><span>实时发送</span><b id="flowLanTx">-- Mbps</b></div>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-top:14px">
+              <table class="table"><thead><tr><th>接口</th><th>角色</th><th>IP 地址</th><th>累计接收</th><th>累计发送</th><th>实时接收</th><th>实时发送</th></tr></thead><tbody id="flowRows">
+                <tr data-role="WAN"><td>eth4</td><td><span class="badge badge-blue">WAN</span></td><td>223.104.x.x</td><td>5.80 GB</td><td>1.12 GB</td><td>42.6 Mbps</td><td>8.3 Mbps</td></tr>
+                <tr data-role="LAN"><td>eth0</td><td><span class="badge badge-ok">LAN</span></td><td>192.168.1.1/24</td><td>128.6 MB</td><td>304.2 MB</td><td>8.3 Mbps</td><td>42.1 Mbps</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>命令速查</h2><div class="tabs">
+              <button class="tab active" data-tab-group="flow" data-tab="conn">TCP / UDP 连接</button>
+              <button class="tab" data-tab-group="flow" data-tab="traffic">WAN / LAN 流量</button>
+              <button class="tab" data-tab-group="flow" data-tab="capture">抓包与长期统计</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="flow" data-tab="conn"><pre class="pre-box"># 现代首选：ss（iproute2，系统自带）
+ss -tunap          # TCP+UDP，数字地址，显示进程
+ss -tlnp           # 仅查看监听中的 TCP 端口
+ss -ulnp           # 仅查看 UDP 监听
+ss -s              # 按协议汇总连接数
+
+# 老工具（需安装 net-tools）
+netstat -tunap
+lsof -iTCP -iUDP -nP    # 按进程查看
+
+# 内核原始表（本面板数据来源）
+cat /proc/net/tcp
+cat /proc/net/udp</pre></div>
+            <div class="tab-panel" data-tab-panel="flow" data-tab="traffic"><pre class="pre-box"># 累计收发字节（按网卡）
+ip -s link show eth4
+cat /proc/net/dev
+
+# 实时速率
+sar -n DEV 1        # sysstat，可按秒刷新
+nload eth4          # 单网卡实时带宽
+iftop -i eth4       # 按连接/主机排行
+
+# NAT 会话（路由器特有）
+conntrack -C        # 当前跟踪连接数
+conntrack -L | head # 连接明细</pre></div>
+            <div class="tab-panel" data-tab-panel="flow" data-tab="capture"><pre class="pre-box"># 抓包排查
+tcpdump -i eth4 -nn port 80
+tcpdump -i eth4 -nn host 192.168.1.23
+
+# 长期流量统计（按天/月）
+sudo apt install -y vnstat
+vnstat -i eth4 -d
+vnstat -i eth4 -m
+
+# 按 nftables 规则计数
+nft list counters</pre></div>
+          </div>
+        </section>
+
+        <!-- 协议统计 -->
+        <section class="page" id="page-protocols">
+          <div class="page-head"><div><h1>应用统计</h1><p>IP / TCP / UDP / ICMP 内核计数器与连接协议分布</p></div><div class="head-actions"><button class="btn" id="protoRefresh"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button></div></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">IP 转发</div><div class="stat-value" id="protoIpForward">--</div><div class="stat-foot" id="protoIpForwardFoot">Forwarding</div></div>
+            <div class="stat-card"><div class="stat-label">TCP 当前连接</div><div class="stat-value" id="protoTcpEstab">--</div><div class="stat-foot" id="protoTcpOpens">主动 / 被动打开 --</div></div>
+            <div class="stat-card"><div class="stat-label">UDP 收 / 发</div><div class="stat-value" id="protoUdpratio">--</div><div class="stat-foot">InDatagrams / OutDatagrams</div></div>
+            <div class="stat-card"><div class="stat-label">ICMP 收 / 发</div><div class="stat-value" id="protoIcmpratio">--</div><div class="stat-foot">InMsgs / OutMsgs</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>协议分布</h2><span class="muted" id="protoDistSummary">TCP / UDP 连接占比</span></div>
+            <div class="info-list">
+              <div><span>TCP 连接</span><b id="protoDistTcp">--</b></div>
+              <div><span>UDP 套接字</span><b id="protoDistUdp">--</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>内核计数器</h2><div class="tabs" id="protoTabs">
+              <button class="tab active" data-proto-tab="Ip">IP</button>
+              <button class="tab" data-proto-tab="Tcp">TCP</button>
+              <button class="tab" data-proto-tab="Udp">UDP</button>
+              <button class="tab" data-proto-tab="Icmp">ICMP</button>
+            </div></div>
+            <div class="notice" style="margin-bottom:12px">数据来源 <code>/proc/net/snmp</code>，<span id="protoSource">--</span>。计数器为自系统启动以来的累计值。</div>
+            <div class="table-wrap">
+              <table class="table"><thead><tr><th>计数器</th><th>数值</th><th>说明</th></tr></thead><tbody id="protoCounterRows">
+                <tr><td>Forwarding</td><td>2</td><td>IP 转发已启用</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>命令速查</h2><div class="tabs">
+              <button class="tab active" data-tab-group="proto" data-tab="snmp">协议计数器</button>
+              <button class="tab" data-tab-group="proto" data-tab="stat">连接汇总</button>
+              <button class="tab" data-tab-group="proto" data-tab="conntrack">NAT 会话</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="proto" data-tab="snmp"><pre class="pre-box"># 内核协议计数器（本面板数据来源）
+cat /proc/net/snmp       # IP / TCP / UDP / ICMP 累计计数
+cat /proc/net/netstat    # TCPExt 扩展统计
+
+# 格式化查看
+nstat -az               # 人类可读的协议统计
+nstat -az TcpExt         # 仅看 TCP 扩展项
+netstat -s              # 按协议汇总（需 net-tools）
+
+# 关键字段
+# Tcp: ActiveOpens 主动打开 / PassiveOpens 被动打开
+#      CurrEstab 当前连接 / RetransSegs 重传段
+# Udp: InDatagrams 收包 / OutDatagrams 发包 / NoPorts 无端口丢弃
+# Icmp: InMsgs 收 / OutMsgs 发 / InDestUnreachs 不可达</pre></div>
+            <div class="tab-panel" data-tab-panel="proto" data-tab="stat"><pre class="pre-box"># 按协议汇总连接数
+ss -s                   # 汇总：TCP/UDP/RAW 套接字数
+ss -tan state established   # 仅已建立的 TCP
+ss -tan state time-wait     # TIME_WAIT 数量
+ss -tunap              # 全部 TCP/UDP 连接 + 进程
+
+# 查看监听端口对应的协议与服务
+ss -tlnp               # TCP 监听
+ss -ulnp               # UDP 监听
+lsof -iTCP -iUDP -nP   # 按进程列出
+
+# 内核原始表
+cat /proc/net/tcp
+cat /proc/net/udp</pre></div>
+            <div class="tab-panel" data-tab-panel="proto" data-tab="conntrack"><pre class="pre-box"># NAT / 连接跟踪（路由器核心）
+conntrack -C            # 当前跟踪的连接总数
+conntrack -L            # 列出全部跟踪连接
+conntrack -L -p tcp     # 仅 TCP
+conntrack -L -p udp     # 仅 UDP
+conntrack -L -s 192.168.1.23   # 按源 IP 过滤
+
+# 统计各协议跟踪数
+conntrack -L | awk '{print $3}' | sort | uniq -c
+
+# 查看 nf_conntrack 表容量
+sysctl net.netfilter.nf_conntrack_max
+sysctl net.netfilter.nf_conntrack_count</pre></div>
+          </div>
+        </section>
+
+        <!-- 连接分析 -->
+        <section class="page" id="page-connections">
+          <div class="page-head"><div><h1>连接分析</h1><p>TCP 状态分布、TIME_WAIT / CLOSE_WAIT 健康判断与 NAT 会话</p></div><div class="head-actions"><button class="btn" id="connSummaryRefresh"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button></div></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">连接总数</div><div class="stat-value" id="csTotal">--</div><div class="stat-foot" id="csProtocolSplit">TCP / UDP --</div></div>
+            <div class="stat-card"><div class="stat-label">已建立</div><div class="stat-value" id="csEstablished">--</div><div class="stat-foot">ESTABLISHED 正常通信</div></div>
+            <div class="stat-card"><div class="stat-label">TIME_WAIT</div><div class="stat-value" id="csTimeWait">--</div><div class="stat-foot">短时出现正常</div></div>
+            <div class="stat-card"><div class="stat-label">CLOSE_WAIT</div><div class="stat-value" id="csCloseWait">--</div><div class="stat-foot" id="csCloseWaitFoot">持续堆积需排查</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>NAT 会话（conntrack）</h2><span class="muted" id="csConntrackSource">--</span></div>
+            <div class="info-list">
+              <div><span>当前会话数</span><b id="csConntrackCount">--</b></div>
+              <div><span>表容量上限</span><b id="csConntrackMax">--</b></div>
+              <div><span>使用率</span><b id="csConntrackUsage">--</b></div>
+            </div>
+            <div class="notice" style="margin-top:12px">使用率接近 100% 会导致新连接被丢弃（<code>nf_conntrack: table full</code>）。可调高 <code>net.netfilter.nf_conntrack_max</code> 或排查异常连接。</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>TCP 状态分布</h2><span class="muted" id="csStateSummary">按连接数统计</span></div>
+            <div class="table-wrap">
+              <table class="table"><thead><tr><th>状态</th><th>连接数</th><th>占比</th><th>说明</th></tr></thead><tbody id="csStateRows">
+                <tr><td>ESTABLISHED</td><td>--</td><td>--</td><td>正常通信中的连接</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>监听端口</h2><span class="muted" id="csListenCount">--</span></div>
+            <div class="table-wrap">
+              <table class="table"><thead><tr><th>协议</th><th>本地地址</th><th>端口</th></tr></thead><tbody id="csListenRows">
+                <tr><td>TCP</td><td>0.0.0.0</td><td>80</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>命令速查</h2><div class="tabs">
+              <button class="tab active" data-tab-group="cs" data-tab="state">连接状态</button>
+              <button class="tab" data-tab-group="cs" data-tab="listen">监听端口</button>
+              <button class="tab" data-tab-group="cs" data-tab="health">健康排查</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="cs" data-tab="state"><pre class="pre-box"># 按状态查看 TCP 连接（本面板数据来源：/proc/net/tcp）
+ss -tan                 # 全部 TCP 连接及状态
+ss -tan state established
+ss -tan state time-wait
+ss -tan state close-wait
+
+# 各状态数量汇总
+ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c
+ss -s                   # 按协议汇总
+
+# 内核原始表（小端十六进制）
+cat /proc/net/tcp
+cat /proc/net/tcp6</pre></div>
+            <div class="tab-panel" data-tab-panel="cs" data-tab="listen"><pre class="pre-box"># 查看监听端口及进程
+ss -tlnp               # TCP 监听 + 进程名
+ss -ulnp               # UDP 监听 + 进程名
+lsof -iTCP -sTCP:LISTEN -nP
+
+# 检查某端口被谁占用
+sudo ss -tlnp 'sport = :80'
+fuser -n tcp 80
+
+# 检查端口是否可达
+nc -zv 192.168.1.1 80
+curl -v telnet://192.168.1.1:80</pre></div>
+            <div class="tab-panel" data-tab-panel="cs" data-tab="health"><pre class="pre-box"># CLOSE_WAIT 堆积：本端程序未关闭连接
+ss -tan state close-wait | wc -l
+# 持续增多说明应用有连接泄漏，检查对应进程
+
+# TIME_WAIT 过多：主动关闭方正常等待，可调内核参数
+sysctl net.ipv4.tcp_tw_reuse
+sysctl net.ipv4.tcp_fin_timeout
+
+# conntrack 表满：新连接被丢弃
+conntrack -C
+sysctl net.netfilter.nf_conntrack_count
+sysctl net.netfilter.nf_conntrack_max
+# 应急清理：conntrack -F（会清空所有跟踪连接）
+
+# 查看某 IP 的连接数（排查刷连接）
+ss -tn | awk '{print $5}' | cut -d: -f1 | sort | uniq -c | sort -rn | head</pre></div>
+          </div>
+        </section>
+
+        <!-- 接口设置 -->
+        <section class="page" id="page-network">
+          <div class="page-head"><div><h1>接口设置</h1><p>配置 WAN 上网方式与 LAN 网络参数</p></div><button class="btn btn-primary" id="saveNetwork">保存配置</button></div>
+          <div class="grid-2">
+            <form class="card form-card" id="wanForm" onsubmit="return false">
+              <div class="card-head"><h2>WAN1 设置</h2><span class="badge badge-ok" id="wanModeBadge">已连接</span></div>
+              <label>上网方式<select class="input" id="wanMode">
+                <option value="PPPoE 拨号">PPPoE 拨号</option>
+                <option value="DHCP 自动获取">DHCP 自动获取</option>
+                <option value="静态 IP">静态 IP</option>
+                <option value="PPTP 拨号">PPTP 拨号</option>
+                <option value="L2TP 拨号">L2TP 拨号</option>
+                <option value="802.1X 认证">802.1X 认证</option>
+                <option value="Web 认证">Web 认证</option>
+              </select></label>
+
+              <!-- PPPoE -->
+              <label data-wan-mode="PPPoE 拨号">宽带账号<input class="input" id="wanUser" value="0755xxxxxx@163.gd"></label>
+              <label data-wan-mode="PPPoE 拨号">宽带密码<input class="input" id="wanPass" type="password" value="********"></label>
+              <label data-wan-mode="PPPoE 拨号">服务名（可选）<input class="input" id="wanService" value=""></label>
+              <label data-wan-mode="PPPoE 拨号">拨号方式<select class="input" id="wanDial"><option>自动</option><option>按需拨号</option><option>手动</option></select></label>
+
+              <!-- DHCP -->
+              <label data-wan-mode="DHCP 自动获取">客户端主机名<input class="input" id="wanHostname" value="debian-router"></label>
+              <label data-wan-mode="DHCP 自动获取" class="check-line"><input type="checkbox" id="wanDhcpBroadcast" checked> 允许广播flag</label>
+
+              <!-- 静态 IP -->
+              <label data-wan-mode="静态 IP">IP 地址<input class="input" id="wanStaticIp" value="203.0.113.10"></label>
+              <label data-wan-mode="静态 IP">子网掩码<input class="input" id="wanStaticMask" value="255.255.255.0"></label>
+              <label data-wan-mode="静态 IP">默认网关<input class="input" id="wanStaticGw" value="203.0.113.1"></label>
+              <label data-wan-mode="静态 IP">DNS 服务器<input class="input" id="wanStaticDns" value="223.5.5.5"></label>
+
+              <!-- PPTP -->
+              <label data-wan-mode="PPTP 拨号">VPN 服务器<input class="input" id="pptpServer" value="vpn.example.com"></label>
+              <label data-wan-mode="PPTP 拨号">拨号账号<input class="input" id="pptpUser" value="user001"></label>
+              <label data-wan-mode="PPTP 拨号">拨号密码<input class="input" id="pptpPass" type="password" value="********"></label>
+              <label data-wan-mode="PPTP 拨号">加密方式<select class="input" id="pptpEncrypt"><option>MPPE 128 位</option><option>MPPE 40 位</option><option>不加密</option></select></label>
+
+              <!-- L2TP -->
+              <label data-wan-mode="L2TP 拨号">VPN 服务器<input class="input" id="l2tpServer" value="l2tp.example.com"></label>
+              <label data-wan-mode="L2TP 拨号">拨号账号<input class="input" id="l2tpUser" value="user001"></label>
+              <label data-wan-mode="L2TP 拨号">拨号密码<input class="input" id="l2tpPass" type="password" value="********"></label>
+              <label data-wan-mode="L2TP 拨号">预共享密钥 PSK<input class="input" id="l2tpPsk" type="password" value="********"></label>
+
+              <!-- 802.1X -->
+              <label data-wan-mode="802.1X 认证">用户名<input class="input" id="dot1xUser" value="campus001"></label>
+              <label data-wan-mode="802.1X 认证">密码<input class="input" id="dot1xPass" type="password" value="********"></label>
+              <label data-wan-mode="802.1X 认证">EAP 方式<select class="input" id="dot1xEap"><option>PEAP-MSCHAPv2</option><option>EAP-TLS</option><option>EAP-TTLS</option></select></label>
+              <label data-wan-mode="802.1X 认证" class="check-line"><input type="checkbox" id="dot1xCa"> 校验服务器证书</label>
+
+              <!-- Web 认证 -->
+              <label data-wan-mode="Web 认证">认证入口<input class="input" id="webAuthUrl" value="http://portal.example.com"></label>
+              <label data-wan-mode="Web 认证">用户名（可选）<input class="input" id="webAuthUser" value=""></label>
+              <label data-wan-mode="Web 认证">密码（可选）<input class="input" id="webAuthPass" type="password" value=""></label>
+              <label data-wan-mode="Web 认证" class="check-line"><input type="checkbox" id="webAuthAuto" checked> 断线后自动重认证</label>
+
+              <label>带宽上限<div class="row"><input class="input" value="1000"><span class="unit">Mbps 下行</span><input class="input" value="100"><span class="unit">Mbps 上行</span></div></label>
+              <label class="check-line"><input type="checkbox" checked> 启用 WAN1</label>
+            </form>
+            <form class="card form-card" id="lanForm" onsubmit="return false">
+              <div class="card-head"><h2>LAN 设置</h2><span class="badge badge-ok">主 LAN</span></div>
+              <label>LAN IP 地址<input class="input" id="lanIp" value="192.168.10.1"></label>
+              <label>子网掩码<select class="input"><option>255.255.255.0</option><option>255.255.0.0</option></select></label>
+              <label class="check-line"><input type="checkbox" id="lanDhcp" checked> 启用 DHCP 服务器</label>
+              <label>网关接口<select class="input"><option>eth0</option><option>eth1</option></select></label>
+              <label class="check-line"><input type="checkbox"> 开启 IPv6（SLAAC）</label>
+            </form>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h2>上网方式说明</h2><span class="muted">选错方式会无法上网，按运营商/上级网络实际环境选择</span></div>
+            <table class="table"><thead><tr><th>模式</th><th>工作原理</th><th>需要的信息</th><th>典型场景</th></tr></thead><tbody>
+              <tr><td><b>PPPoE 拨号</b></td><td>宽带账号密码拨号，运营商分配动态公网 IP</td><td>账号、密码</td><td>家庭宽带，最常见</td></tr>
+              <tr><td><b>DHCP 自动获取</b></td><td>作为 DHCP 客户端从上级自动获取地址</td><td>一般无需填写</td><td>光猫已拨号、上级路由、办公室</td></tr>
+              <tr><td><b>静态 IP</b></td><td>手动配置固定的 IP / 掩码 / 网关 / DNS</td><td>IP、掩码、网关、DNS</td><td>企业专线、固定 IP 宽带</td></tr>
+              <tr><td><b>PPTP 拨号</b></td><td>作为 PPTP VPN 客户端连到远端获取上网</td><td>服务器、账号、密码</td><td>需经 VPN 上网的专线</td></tr>
+              <tr><td><b>L2TP 拨号</b></td><td>L2TP + IPSec 加密隧道连远端上网</td><td>服务器、账号、密码、PSK</td><td>安全性要求较高的 VPN 专线</td></tr>
+              <tr><td><b>802.1X 认证</b></td><td>端口级身份认证，认证通过才放行网络</td><td>用户名、密码、EAP 方式</td><td>校园网、企业内网</td></tr>
+              <tr><td><b>Web 认证</b></td><td>浏览器 Portal 页面登录后放行（强制门户）</td><td>认证入口、可选账号密码</td><td>酒店、访客网络、部分校园网</td></tr>
+            </tbody></table>
+          </div>
+          <div class="notice" id="wanModeHint" style="margin-bottom:0">当前模式：<b>PPPoE 拨号</b>。适用于家庭宽带，需要运营商提供的账号与密码。</div>
+        </section>
+
+        <!-- 网卡绑定 -->
+        <section class="page" id="page-binding">
+          <div class="page-head"><div><h1>网卡绑定</h1><p>将物理网卡分配为 LAN 或 WAN 接口</p></div><button class="btn btn-primary" data-toast="绑定关系已应用">应用绑定</button></div>
+          <div class="card">
+            <div class="notice">提示：LAN 与 WAN 至少各保留一个接口；修改绑定后网络会短暂中断。</div>
+            <table class="table"><thead><tr><th>物理网卡</th><th>PCI 位置</th><th>当前模式</th><th>协商速率</th><th>绑定到</th></tr></thead><tbody>
+              <tr><td><b>eth0</b></td><td>0000:02:00.0</td><td><span class="badge badge-blue">LAN</span></td><td>1000M 全双工</td><td><select class="input input-sm"><option>LAN (lan1)</option><option>WAN</option><option>未绑定</option></select></td></tr>
+              <tr><td><b>eth1</b></td><td>0000:02:00.1</td><td><span class="badge badge-blue">LAN</span></td><td>1000M 全双工</td><td><select class="input input-sm"><option>LAN (lan2)</option><option>WAN</option><option>未绑定</option></select></td></tr>
+              <tr><td><b>eth2</b></td><td>0000:03:00.0</td><td><span class="badge badge-muted">未绑定</span></td><td>1000M 全双工</td><td><select class="input input-sm"><option>未绑定</option><option>LAN</option><option>WAN</option></select></td></tr>
+              <tr><td><b>eth3</b></td><td>0000:03:00.1</td><td><span class="badge badge-muted">未绑定</span></td><td>100M 全双工</td><td><select class="input input-sm"><option>未绑定</option><option>LAN</option><option>WAN</option></select></td></tr>
+              <tr><td><b>eth4</b></td><td>0000:04:00.0</td><td><span class="badge badge-green">WAN</span></td><td>1000M 全双工</td><td><select class="input input-sm"><option>WAN (wan1)</option><option>LAN</option><option>未绑定</option></select></td></tr>
+              <tr><td><b>eth5</b></td><td>0000:04:00.1</td><td><span class="badge badge-green">WAN</span></td><td>1000M 全双工</td><td><select class="input input-sm"><option>WAN (wan2)</option><option>LAN</option><option>未绑定</option></select></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- DHCP / DNS -->
+        <section class="page" id="page-dhcp">
+          <div class="page-head"><div><h1>DHCP 与 DNS</h1><p>地址池、租约与域名解析设置</p></div><button class="btn btn-primary" id="saveDhcp">保存配置</button></div>
+          <div class="grid-2">
+            <form class="card form-card" id="dhcpForm" onsubmit="return false">
+              <div class="card-head"><h2>DHCP 服务</h2><label class="switch"><input type="checkbox" id="dhcpEnabled" checked><span></span></label></div>
+              <label>地址池起始<input class="input" value="192.168.1.100"></label>
+              <label>地址池结束<input class="input" value="192.168.1.250"></label>
+              <label>租约时间<select class="input"><option>1 小时</option><option selected>12 小时</option><option>1 天</option><option>7 天</option></select></label>
+              <label>网关地址<input class="input" value="192.168.10.1"></label>
+            </form>
+            <form class="card form-card" id="dnsForm" onsubmit="return false">
+              <div class="card-head"><h2>DNS 设置</h2><span class="muted">dnsmasq</span></div>
+              <label>首选 DNS<input class="input" id="dns1" value="223.5.5.5"></label>
+              <label>备用 DNS<input class="input" id="dns2" value="119.29.29.29"></label>
+              <label class="check-line"><input type="checkbox" checked> 启用 DNS 缓存</label>
+              <label class="check-line"><input type="checkbox"> 强制客户端使用路由 DNS</label>
+              <label>本地域名后缀<input class="input" value="router.local"></label>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>当前租约</h2><span class="muted">共 24 条 · 已使用 24 / 151</span></div>
+            <table class="table"><thead><tr><th>客户端</th><th>IP 地址</th><th>MAC 地址</th><th>租约到期</th><th>类型</th></tr></thead><tbody id="leaseBody">
+              <tr><td>office-pc-01</td><td>192.168.1.23</td><td>28:81:33:03:20:2A</td><td>2026-12-14 15:30:05</td><td><span class="badge badge-blue">动态</span></td></tr>
+              <tr><td>nas-server</td><td>192.168.1.10</td><td>A0:1B:29:CC:4D:7E</td><td>静态绑定</td><td><span class="badge badge-green">静态</span></td></tr>
+              <tr><td>zhang-phone</td><td>192.168.1.31</td><td>7C:2D:53:9A:11:04</td><td>2026-12-14 14:12:40</td><td><span class="badge badge-blue">动态</span></td></tr>
+              <tr><td>camera-01</td><td>192.168.1.60</td><td>E4:5D:FB:10:3C:88</td><td>静态绑定</td><td><span class="badge badge-green">静态</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 静态路由 -->
+        <section class="page" id="page-routes">
+          <div class="page-head"><div><h1>静态路由</h1><p>自定义目标网段的下一跳与策略路由</p></div><button class="btn btn-primary" data-toast="路由表已应用">应用路由</button></div>
+          <div class="card">
+            <div class="card-head"><h2>路由表</h2><span class="muted">共 5 条静态路由</span></div>
+            <table class="table"><thead><tr><th>目标网段</th><th>网关</th><th>接口</th><th>跃点</th><th>类型</th><th>状态</th><th>操作</th></tr></thead><tbody id="routesBody">
+              <tr><td>192.168.2.0/24</td><td>0.0.0.0</td><td>br-lan</td><td>10</td><td>直连</td><td><span class="badge badge-ok">启用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>10.0.0.0/8</td><td>192.168.1.254</td><td>eth0</td><td>20</td><td>静态</td><td><span class="badge badge-ok">启用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>172.16.0.0/12</td><td>192.168.1.254</td><td>eth0</td><td>20</td><td>静态</td><td><span class="badge badge-muted">停用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+            </tbody></table>
+          </div>
+          <form class="card form-card form-inline" id="routeForm" data-add-target="#routesBody" onsubmit="return false">
+            <div class="card-head"><h2>添加静态路由</h2></div>
+            <div class="form-grid">
+              <label>目标网段<input class="input" value="192.168.5.0/24"></label>
+              <label>网关地址<input class="input" value="192.168.10.1"></label>
+              <label>出口接口<select class="input"><option>eth0</option><option>eth1</option><option>br-lan</option></select></label>
+              <label>跃点数<input class="input" value="20"></label>
+              <label>路由类型<select class="input"><option>静态</option><option>策略</option></select></label>
+            </div>
+            <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg>添加路由</button>
+          </form>
+        </section>
+
+        <!-- IPv6 设置 -->
+        <section class="page" id="page-ipv6">
+          <div class="page-head"><div><h1>IPv6 设置</h1><p>全局开关、WAN/LAN 地址分配与前缀委派</p></div><button class="btn btn-primary" id="saveIpv6">保存配置</button></div>
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h2>全局 IPv6</h2><label class="switch"><input type="checkbox" id="ipv6Enabled" checked><span></span></label></div>
+            <div class="stat-grid stat-grid-4">
+              <div class="stat-card"><div class="stat-label">运行状态</div><div class="stat-value" id="ipv6StateText" style="font-size:20px">已启用</div><div class="stat-foot">内核协议栈</div></div>
+              <div class="stat-card"><div class="stat-label">WAN 前缀</div><div class="stat-value" id="ipv6WanPrefix" style="font-size:20px">2409:8a55::/56</div><div class="stat-foot">DHCPv6-PD 委派</div></div>
+              <div class="stat-card"><div class="stat-label">LAN 地址</div><div class="stat-value" id="ipv6LanAddr" style="font-size:20px">2409:8a55:1::1</div><div class="stat-foot">br-lan 接口</div></div>
+              <div class="stat-card"><div class="stat-label">IPv6 终端</div><div class="stat-value" id="ipv6Clients" style="font-size:20px">12</div><div class="stat-foot">SLAAC / DHCPv6</div></div>
+            </div>
+          </div>
+
+          <div class="notice" id="ipv6Notice">提示：关闭 IPv6 会通过 sysctl 将 disable_ipv6 设为 1 并写入 /etc/sysctl.d/99-ipv6.conf 持久化；开启时设为 0 并删除该配置文件。修改后需重新连接网络才生效。</div>
+
+          <div class="grid-2">
+            <form class="card form-card" id="ipv6WanForm" onsubmit="return false">
+              <div class="card-head"><h2>WAN 侧 IPv6</h2><span class="badge badge-ok" id="ipv6WanBadge">已获取</span></div>
+              <label>获取方式<select class="input" id="ipv6WanMode"><option>DHCPv6-PD</option><option>SLAAC 自动配置</option><option>静态 IPv6</option><option>关闭</option></select></label>
+              <label>请求前缀长度<select class="input" id="ipv6PrefixLen"><option>/56</option><option selected>/60</option><option>/64</option></select></label>
+              <label>上级接口<input class="input" id="ipv6WanIface" value="eth4"></label>
+              <label class="check-line"><input type="checkbox" id="ipv6Nat66"> 启用 NAT66（不推荐）</label>
+            </form>
+            <form class="card form-card" id="ipv6LanForm" onsubmit="return false">
+              <div class="card-head"><h2>LAN 侧 IPv6</h2><span class="muted">radvd / dnsmasq</span></div>
+              <label>地址分配<select class="input" id="ipv6LanMode"><option>SLAAC（无状态）</option><option>DHCPv6 有状态</option><option>SLAAC + DHCPv6</option><option>关闭</option></select></label>
+              <label>LAN 前缀<input class="input" id="ipv6LanPrefix" value="2409:8a55:1::/64"></label>
+              <label>DNS 下发<select class="input" id="ipv6DnsMode"><option>RDNSS 本地中继</option><option>指定 DNS</option><option>不下发</option></select></label>
+              <label class="check-line"><input type="checkbox" id="ipv6Firewall" checked> 启用 IPv6 防火墙规则</label>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>前缀与地址分配</h2><span class="muted">接口 IPv6 状态</span></div>
+            <table class="table"><thead><tr><th>接口</th><th>角色</th><th>IPv6 地址 / 前缀</th><th>分配方式</th><th>有效期</th><th>状态</th></tr></thead><tbody id="ipv6AddrRows">
+              <tr><td><b>eth4</b></td><td>WAN</td><td>2409:8a55::/56</td><td>DHCPv6-PD</td><td>7 天</td><td><span class="badge badge-ok">已委派</span></td></tr>
+              <tr><td><b>br-lan</b></td><td>LAN</td><td>2409:8a55:1::1/64</td><td>前缀细分</td><td>永久</td><td><span class="badge badge-ok">正常</span></td></tr>
+              <tr><td><b>br-lan</b></td><td>LAN</td><td>fe80::1/64</td><td>链路本地</td><td>永久</td><td><span class="badge badge-ok">正常</span></td></tr>
+            </tbody></table>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>开启 / 关闭原理与命令</h2><div class="tabs">
+              <button class="tab active" data-tab-group="ipv6guide" data-tab="disable">关闭 IPv6</button>
+              <button class="tab" data-tab-group="ipv6guide" data-tab="enable">开启 IPv6</button>
+              <button class="tab" data-tab-group="ipv6guide" data-tab="boot">开机生效</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="ipv6guide" data-tab="disable">
+              <p class="muted" style="font-size:12px;margin:0 0 10px">sysctl 立即关闭（运行时生效，重启后失效）。三个键分别控制全部、新建接口、回环接口：</p>
+              <pre class="pre-box">sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
+sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
+sudo sysctl -w net.ipv6.conf.lo.disable_ipv6=1</pre>
+            </div>
+            <div class="tab-panel" data-tab-panel="ipv6guide" data-tab="enable">
+              <p class="muted" style="font-size:12px;margin:0 0 10px">sysctl 立即开启，把上面的值改回 0 即可：</p>
+              <pre class="pre-box">sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0
+sudo sysctl -w net.ipv6.conf.default.disable_ipv6=0
+sudo sysctl -w net.ipv6.conf.lo.disable_ipv6=0
+
+# 如需让 NetworkManager 管理的连接启用 IPv6
+nmcli con modify "连接名" ipv6.method auto
+nmcli con up "连接名"</pre>
+            </div>
+            <div class="tab-panel" data-tab-panel="ipv6guide" data-tab="boot">
+              <p class="muted" style="font-size:12px;margin:0 0 10px">持久化配置写入 /etc/sysctl.d/，重启后由 systemd-sysctl 自动加载；更彻底的内核级禁用可在 GRUB 加参数。</p>
+              <pre class="pre-box"># 关闭：新建配置文件
+echo 'net.ipv6.conf.all.disable_ipv6 = 1' | sudo tee /etc/sysctl.d/99-ipv6.conf
+sudo sysctl --system
+
+# 开启：删除配置文件后重新加载
+sudo rm /etc/sysctl.d/99-ipv6.conf
+sudo sysctl --system
+
+# 内核级彻底禁用（需重启），编辑 /etc/default/grub：
+GRUB_CMDLINE_LINUX_DEFAULT="quiet ipv6.disable=1"
+sudo update-grub</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 多线策略 -->
+        <section class="page" id="page-multiline">
+          <div class="page-head"><div><h1>多线策略</h1><p>按应用与目标网络分配出口线路</p></div><button class="btn btn-primary" data-toast="新建策略窗口已打开"><svg class="ico"><use href="#i-plus"></use></svg>新建策略</button></div>
+          <div class="stat-grid stat-grid-3">
+            <div class="stat-card"><div class="stat-label">WAN1 权重</div><div class="stat-value">70<small>%</small></div><div class="progress"><span style="width:70%"></span></div><div class="stat-foot">电信 1000 Mbps</div></div>
+            <div class="stat-card"><div class="stat-label">WAN2 权重</div><div class="stat-value">30<small>%</small></div><div class="progress"><span style="width:30%"></span></div><div class="stat-foot">联通 300 Mbps</div></div>
+            <div class="stat-card"><div class="stat-label">线路侦测</div><div class="stat-value text-ok">正常</div><div class="stat-foot">每 30 秒检测一次</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>策略列表</h2><span class="badge badge-ok">线路侦测已开启</span></div>
+            <table class="table"><thead><tr><th>策略名称</th><th>匹配对象</th><th>目标</th><th>主线路</th><th>备用线路</th><th>模式</th><th>状态</th></tr></thead><tbody>
+              <tr><td>大流量下载</td><td>所有 LAN 主机</td><td>任意目标</td><td>WAN1 电信</td><td>WAN2 联通</td><td>主辅模式</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>网页流量分流</td><td>所有 LAN 主机</td><td>HTTP/HTTPS</td><td>WAN2 联通</td><td>WAN1 电信</td><td>负载均衡</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>游戏专线</td><td>192.168.1.23</td><td>游戏服务器</td><td>WAN1 电信</td><td>--</td><td>主辅模式</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>访客网络</td><td>192.168.2.0/24</td><td>任意目标</td><td>WAN2 联通</td><td>--</td><td>负载均衡</td><td><span class="badge badge-muted">停用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 智能流控 -->
+        <section class="page" id="page-qos">
+          <div class="page-head"><div><h1>智能流控</h1><p>带宽分配与固定限速规则</p></div><button class="btn btn-primary" data-toast="流控配置已保存">保存配置</button></div>
+          <div class="grid-2">
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>智能流控</h2><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              <label>WAN1 下行带宽<span class="inline-field"><input class="input" value="1000"><span class="hint">Mbps</span></span></label>
+              <label>WAN1 上行带宽<span class="inline-field"><input class="input" value="100"><span class="hint">Mbps</span></span></label>
+              <label>WAN2 下行带宽<span class="inline-field"><input class="input" value="300"><span class="hint">Mbps</span></span></label>
+              <label>WAN2 上行带宽<span class="inline-field"><input class="input" value="30"><span class="hint">Mbps</span></span></label>
+              <label class="check-line"><input type="checkbox" checked> 小包优先与游戏加速</label>
+            </form>
+            <div class="card">
+              <div class="card-head"><h2>带宽占用排行</h2><span class="muted">实时</span></div>
+              <table class="table"><thead><tr><th>主机</th><th>下载</th><th>上传</th><th>占比</th></tr></thead><tbody>
+                <tr><td>nas-server</td><td>42.1 Mbps</td><td>18.9 Mbps</td><td><div class="mini-bar"><span style="width:82%"></span></div>82%</td></tr>
+                <tr><td>office-pc-01</td><td>12.4 Mbps</td><td>2.1 Mbps</td><td><div class="mini-bar"><span style="width:31%"></span></div>31%</td></tr>
+                <tr><td>zhang-phone</td><td>8.7 Mbps</td><td>1.6 Mbps</td><td><div class="mini-bar"><span style="width:22%"></span></div>22%</td></tr>
+                <tr><td>guest-tv</td><td>5.2 Mbps</td><td>0.8 Mbps</td><td><div class="mini-bar"><span style="width:13%"></span></div>13%</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>固定流控</h2><button class="btn btn-xs" data-toast="新建限速规则"><svg class="ico"><use href="#i-plus"></use></svg>添加</button></div>
+            <table class="table"><thead><tr><th>对象</th><th>下行</th><th>上行</th><th>生效时段</th><th>状态</th></tr></thead><tbody>
+              <tr><td>192.168.1.10</td><td>不限</td><td>不限</td><td>全天</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>192.168.2.18</td><td>20 Mbps</td><td>5 Mbps</td><td>全天</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>192.168.1.60</td><td>4 Mbps</td><td>2 Mbps</td><td>08:00 - 22:00</td><td><span class="badge badge-ok">启用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 应用分流 -->
+        <section class="page" id="page-appsplit">
+          <div class="page-head"><div><h1>应用分流</h1><p>基于 DPI 识别的应用级线路分配</p></div><button class="btn btn-primary" data-toast="分流规则已保存">保存规则</button></div>
+          <div class="card">
+            <div class="card-head"><h2>应用识别与分流</h2><label class="check-line"><input type="checkbox" checked> 启用 DPI 深度识别</label></div>
+            <table class="table"><thead><tr><th>应用</th><th>协议 / 端口</th><th>识别方式</th><th>出口线路</th><th>优先级</th><th>今日流量</th><th>状态</th></tr></thead><tbody>
+              <tr><td>网页浏览</td><td>TCP 80/443</td><td>DPI + SNI</td><td>WAN2 联通</td><td>中</td><td>2.4 GB</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>视频服务</td><td>TCP/UDP 443</td><td>DPI</td><td>WAN2 联通</td><td>低</td><td>5.8 GB</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>网络游戏</td><td>UDP 10000-20000</td><td>端口 + DPI</td><td>WAN1 电信</td><td>高</td><td>860 MB</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>文件下载</td><td>TCP 任意</td><td>大流量识别</td><td>WAN1 电信</td><td>低</td><td>8.1 GB</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>即时通讯</td><td>TCP 5222/443</td><td>DPI</td><td>自动选择</td><td>高</td><td>320 MB</td><td><span class="badge badge-muted">停用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 线路侦测 -->
+        <section class="page" id="page-detect">
+          <div class="page-head"><div><h1>线路侦测</h1><p>监控 WAN 线路质量并触发自动切换</p></div><button class="btn btn-primary" data-toast="侦测配置已保存">保存配置</button></div>
+          <div class="stat-grid stat-grid-3">
+            <div class="stat-card"><div class="stat-label">WAN1 平均延迟</div><div class="stat-value">12 <small>ms</small></div><div class="stat-foot">丢包率 0.0%</div></div>
+            <div class="stat-card"><div class="stat-label">WAN2 平均延迟</div><div class="stat-value">28 <small>ms</small></div><div class="stat-foot">丢包率 1.2%</div></div>
+            <div class="stat-card"><div class="stat-label">自动切换次数</div><div class="stat-value">3</div><div class="stat-foot">最近 24 小时</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>侦测目标</h2><span class="muted">失败阈值：连续 5 次</span></div>
+            <table class="table"><thead><tr><th>线路</th><th>侦测方式</th><th>目标地址</th><th>间隔</th><th>当前延迟</th><th>丢包率</th><th>状态</th><th>操作</th></tr></thead><tbody id="detectBody">
+              <tr><td>WAN1</td><td>Ping</td><td>223.5.5.5</td><td>30 秒</td><td>12 ms</td><td>0.0%</td><td><span class="badge badge-ok">正常</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>WAN2</td><td>Ping</td><td>119.29.29.29</td><td>30 秒</td><td>28 ms</td><td>1.2%</td><td><span class="badge badge-ok">正常</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>WAN1</td><td>HTTP GET</td><td>http://www.baidu.com</td><td>60 秒</td><td>46 ms</td><td>0.3%</td><td><span class="badge badge-ok">正常</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+            </tbody></table>
+          </div>
+          <form class="card form-card form-inline" id="detectForm" data-add-target="#detectBody" data-extra-cell="--,--" onsubmit="return false">
+            <div class="card-head"><h2>添加侦测目标</h2></div>
+            <div class="form-grid">
+              <label>线路<select class="input"><option>WAN1</option><option>WAN2</option></select></label>
+              <label>侦测方式<select class="input"><option>Ping</option><option>HTTP GET</option><option>TCP 连接</option></select></label>
+              <label>目标地址<input class="input" value="114.114.114.114"></label>
+              <label>检测间隔<select class="input"><option>10 秒</option><option selected>30 秒</option><option>60 秒</option></select></label>
+            </div>
+            <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg>添加目标</button>
+          </form>
+        </section>
+
+        <!-- 防火墙 -->
+        <section class="page" id="page-firewall">
+          <div class="page-head"><div><h1>防火墙</h1><p>nftables 规则与安全防护开关</p></div><button class="btn btn-primary" data-toast="规则已应用">应用规则</button></div>
+          <div class="stat-grid stat-grid-3">
+            <div class="stat-card"><div class="stat-label">防护状态</div><div class="stat-value text-ok">已开启</div><div class="stat-foot">默认拒绝 WAN 主动访问</div></div>
+            <div class="stat-card"><div class="stat-label">今日拦截</div><div class="stat-value">1,284</div><div class="stat-foot">较昨日 +12%</div></div>
+            <div class="stat-card"><div class="stat-label">规则数量</div><div class="stat-value">18</div><div class="stat-foot">包括 4 条自定义规则</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>安全选项</h2></div>
+            <div class="option-grid">
+              <label class="check-line"><input type="checkbox" checked> 启用 SYN Flood 防护</label>
+              <label class="check-line"><input type="checkbox" checked> 开启 Ping of Death 防护</label>
+              <label class="check-line"><input type="checkbox" checked> 禁止 WAN 侧管理访问</label>
+              <label class="check-line"><input type="checkbox"> 启用 IPS 入侵防御</label>
+              <label class="check-line"><input type="checkbox" checked> 丢弃无效连接状态包</label>
+              <label class="check-line"><input type="checkbox"> 记录所有被拒绝连接</label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>规则集</h2><span class="muted">nftables · inet filter</span></div>
+            <table class="table"><thead><tr><th>链</th><th>动作</th><th>协议</th><th>源 / 目标</th><th>端口</th><th>命中次数</th><th>状态</th></tr></thead><tbody id="firewallRulesBody">
+              <tr><td>input</td><td>accept</td><td>all</td><td>lo</td><td>--</td><td>12,840</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>input</td><td>drop</td><td>tcp</td><td>wan → router</td><td>22,80,443</td><td>1,284</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>forward</td><td>accept</td><td>all</td><td>lan → wan</td><td>--</td><td>894,211</td><td><span class="badge badge-ok">启用</span></td></tr>
+              <tr><td>forward</td><td>drop</td><td>all</td><td>wan → lan</td><td>--</td><td>3,908</td><td><span class="badge badge-ok">启用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 访问控制 -->
+        <section class="page" id="page-acl">
+          <div class="page-head"><div><h1>访问控制</h1><p>黑名单、白名单与上网行为管理</p></div><button class="btn btn-primary" data-toast="已添加规则"><svg class="ico"><use href="#i-plus"></use></svg>添加规则</button></div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h2>ARP 绑定</h2><button class="btn btn-xs" id="arpRefresh"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+              <input class="input" id="arpIp" placeholder="IP，如 192.168.5.20" style="width:200px">
+              <input class="input" id="arpMac" placeholder="MAC，如 aa:bb:cc:dd:ee:ff" style="width:220px">
+              <button class="btn btn-primary" id="arpBind">绑定为静态</button>
+              <span class="stat-foot" id="arpStatus">从 ARP 表选一台设备，或手工填 IP / MAC</span>
+            </div>
+            <table class="table"><thead><tr><th>IP</th><th>MAC</th><th>接口</th><th>类型</th></tr></thead><tbody id="arpBody">
+              <tr><td colspan="4">正在读取 ARP 表…</td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>规则列表</h2><div class="tabs">
+              <button class="tab active" data-tab-group="acl" data-tab="black">黑名单</button>
+              <button class="tab" data-tab-group="acl" data-tab="white">白名单</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="acl" data-tab="black">
+              <table class="table"><thead><tr><th>类型</th><th>对象</th><th>备注</th><th>生效时间</th><th>状态</th><th>操作</th></tr></thead><tbody>
+                <tr><td>IP 地址</td><td>45.83.x.x</td><td>异常扫描</td><td>永久</td><td><span class="badge badge-ok">生效中</span></td><td><button class="btn btn-xs" data-toast="已删除规则">删除</button></td></tr>
+                <tr><td>MAC 地址</td><td>AA:BB:CC:DD:EE:FF</td><td>未知设备</td><td>永久</td><td><span class="badge badge-ok">生效中</span></td><td><button class="btn btn-xs" data-toast="已删除规则">删除</button></td></tr>
+                <tr><td>域名</td><td>*.example-ad.com</td><td>广告域名</td><td>08:00 - 22:00</td><td><span class="badge badge-muted">未生效</span></td><td><button class="btn btn-xs" data-toast="已删除规则">删除</button></td></tr>
+              </tbody></table>
+            </div>
+            <div class="tab-panel" data-tab-panel="acl" data-tab="white">
+              <table class="table"><thead><tr><th>类型</th><th>对象</th><th>备注</th><th>生效时间</th><th>状态</th><th>操作</th></tr></thead><tbody>
+                <tr><td>IP 地址</td><td>192.168.1.10</td><td>NAS 设备</td><td>永久</td><td><span class="badge badge-ok">生效中</span></td><td><button class="btn btn-xs" data-toast="已删除规则">删除</button></td></tr>
+                <tr><td>域名</td><td>*.company.com</td><td>办公系统</td><td>工作日</td><td><span class="badge badge-ok">生效中</span></td><td><button class="btn btn-xs" data-toast="已删除规则">删除</button></td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 长PING -->
+        <section class="page" id="page-ping">
+          <div class="page-head"><div><h1>长PING</h1><p>持续探测链路延迟与丢包情况</p></div></div>
+          <div class="grid-2">
+            <form class="card form-card" id="pingForm" onsubmit="return false">
+              <div class="card-head"><h2>探测参数</h2><span class="muted">icmp echo</span></div>
+              <label>目标地址<input class="input" id="pingTarget" value="223.5.5.5"></label>
+              <label>数据包大小<span class="inline-field"><input class="input" id="pingSize" value="64"><span class="hint">字节</span></span></label>
+              <label>发送间隔<select class="input" id="pingInterval"><option>0.2 秒</option><option selected>1 秒</option><option>2 秒</option></select></label>
+              <label>探测次数<input class="input" id="pingCount" value="20"></label>
+              <div class="head-actions"><button class="btn btn-primary" type="button" id="pingStart">开始探测</button><button class="btn" type="button" id="pingStop">停止</button></div>
+            </form>
+            <div class="card">
+              <div class="card-head"><h2>统计结果</h2><span class="badge badge-muted" id="pingState">未开始</span></div>
+              <div class="stat-grid stat-grid-2">
+                <div class="stat-card"><div class="stat-label">发送 / 接收</div><div class="stat-value"><span id="pingSent">0</span> / <span id="pingRecv">0</span></div></div>
+                <div class="stat-card"><div class="stat-label">丢包率</div><div class="stat-value"><span id="pingLoss">0.0</span><small>%</small></div></div>
+                <div class="stat-card"><div class="stat-label">平均延迟</div><div class="stat-value"><span id="pingAvg">0.0</span><small>ms</small></div></div>
+                <div class="stat-card"><div class="stat-label">最大延迟</div><div class="stat-value"><span id="pingMax">0.0</span><small>ms</small></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>实时输出</h2><span class="muted">最近 20 条</span></div>
+            <pre class="pre-box" id="pingOutput">等待开始探测…</pre>
+          </div>
+        </section>
+
+        <!-- 无线设置 -->
+        <section class="page" id="page-wireless">
+          <div class="page-head"><div><h1>SSID 管理</h1><p>无线网络名称、加密方式与接入控制</p></div><button class="btn btn-primary" data-toast="新建 SSID 窗口已打开"><svg class="ico"><use href="#i-plus"></use></svg>新建 SSID</button></div>
+          <div class="card-grid">
+            <div class="card ssid-card"><div class="ssid-top"><div><h2>Office_5G</h2><span>办公网络 · 5 GHz</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div><div class="ssid-meta"><span>加密方式 <b>WPA2-PSK</b></span><span>信道 <b>44</b></span><span>在线终端 <b>12</b></span><span>隐藏 SSID <b>否</b></span></div><button class="btn btn-xs" data-toast="正在编辑 Office_5G">编辑</button></div>
+            <div class="card ssid-card"><div class="ssid-top"><div><h2>Office_2.4G</h2><span>办公网络 · 2.4 GHz</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div><div class="ssid-meta"><span>加密方式 <b>WPA2/WPA3</b></span><span>信道 <b>6</b></span><span>在线终端 <b>6</b></span><span>隐藏 SSID <b>否</b></span></div><button class="btn btn-xs" data-toast="正在编辑 Office_2.4G">编辑</button></div>
+            <div class="card ssid-card"><div class="ssid-top"><div><h2>Guest</h2><span>访客隔离 · 5 GHz</span></div><label class="switch"><input type="checkbox"><span></span></label></div><div class="ssid-meta"><span>加密方式 <b>WPA2-PSK</b></span><span>信道 <b>自动</b></span><span>在线终端 <b>0</b></span><span>隐藏 SSID <b>是</b></span></div><button class="btn btn-xs" data-toast="正在编辑 Guest">编辑</button></div>
+          </div>
+        </section>
+
+        <!-- 射频设置 -->
+        <section class="page" id="page-radio">
+          <div class="page-head"><div><h1>射频设置</h1><p>无线频段、信道与发射功率配置</p></div><button class="btn btn-primary" data-toast="射频配置已保存">保存配置</button></div>
+          <div class="grid-2">
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>2.4 GHz 射频</h2><span class="badge badge-ok">已启用</span></div>
+              <label>工作模式<select class="input"><option>802.11b/g/n/ax</option><option>802.11b/g/n</option></select></label>
+              <label>信道<select class="input"><option>自动</option><option selected>1</option><option>6</option><option>11</option></select></label>
+              <label>频宽<select class="input"><option>20 MHz</option><option selected>40 MHz</option></select></label>
+              <label>发射功率<select class="input"><option>低</option><option selected>中</option><option>高</option></select></label>
+              <label class="check-line"><input type="checkbox" checked> 开启 802.11r 快速漫游</label>
+            </form>
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>5 GHz 射频</h2><span class="badge badge-ok">已启用</span></div>
+              <label>工作模式<select class="input"><option>802.11a/n/ac/ax</option><option>802.11a/n/ac</option></select></label>
+              <label>信道<select class="input"><option>自动</option><option>36</option><option selected>44</option><option>149</option></select></label>
+              <label>频宽<select class="input"><option>40 MHz</option><option selected>80 MHz</option><option>160 MHz</option></select></label>
+              <label>发射功率<select class="input"><option>低</option><option>中</option><option selected>高</option></select></label>
+              <label class="check-line"><input type="checkbox" checked> 开启 DFS 信道</label>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>信道扫描</h2><button class="btn btn-xs" data-toast="信道扫描完成">重新扫描</button></div>
+            <table class="table"><thead><tr><th>频段</th><th>信道</th><th>中心频率</th><th>干扰评分</th><th>可用 AP 数</th><th>推荐</th></tr></thead><tbody>
+              <tr><td>2.4 GHz</td><td>1</td><td>2412 MHz</td><td>中</td><td>8</td><td>--</td></tr>
+              <tr><td>2.4 GHz</td><td>6</td><td>2437 MHz</td><td>高</td><td>14</td><td>--</td></tr>
+              <tr><td>2.4 GHz</td><td>11</td><td>2462 MHz</td><td>低</td><td>3</td><td><span class="badge badge-ok">推荐</span></td></tr>
+              <tr><td>5 GHz</td><td>44</td><td>5220 MHz</td><td>低</td><td>2</td><td><span class="badge badge-ok">当前使用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 系统管理 -->
+        <section class="page" id="page-system">
+          <div class="page-head"><div><h1>系统维护</h1><p>固件、配置备份与系统操作</p></div></div>
+          <div class="card">
+            <div class="card-head"><h2>系统信息</h2><div class="tabs">
+              <button class="tab active" data-tab-group="system" data-tab="info">系统信息</button>
+              <button class="tab" data-tab-group="system" data-tab="maint">维护操作</button>
+              <button class="tab" data-tab-group="system" data-tab="update">更新记录</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="system" data-tab="info">
+              <div class="info-list">
+                <div><span>产品型号</span><b>DeRouter Virtual Appliance</b></div>
+                <div><span>系统版本</span><b>v0.2.0 (debian-12)</b></div>
+                <div><span>内核版本</span><b>6.1.0-13-amd64</b></div>
+                <div><span>控制服务</span><b>debian-router 0.2.0</b></div>
+                <div><span>主机名称</span><b>debian-router</b></div>
+                <div><span>最后更新</span><b>2026-12-14 03:12:44</b></div>
+              </div>
+            </div>
+            <div class="tab-panel active" data-tab-panel="system" data-tab="maint">
+              <div class="card" style="margin-bottom:16px">
+                <div class="card-head"><h2>网络工具箱</h2><span class="muted">在本机上直接执行，用于排查线路与 DNS</span></div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                  <select class="input" id="toolCmd" style="width:150px">
+                    <option value="ping">Ping</option>
+                    <option value="trace">Traceroute</option>
+                    <option value="dig">DNS 解析</option>
+                  </select>
+                  <input class="input" id="toolTarget" placeholder="域名或 IP，如 223.5.5.5" style="flex:1;min-width:240px">
+                  <button class="btn btn-primary" id="toolRun">执行</button>
+                </div>
+                <pre class="textarea" id="toolOut" style="margin-top:12px;height:180px;overflow:auto;font-family:Consolas,Menlo,monospace;font-size:12px;white-space:pre-wrap">等待执行…</pre>
+              </div>
+              <div class="action-list">
+                <a class="action-btn" id="backupBtn" href="#" onclick="return false"><svg class="ico"><use href="#i-download"></use></svg><span><b>配置备份</b><small>下载面板配置 + mihomo 配置 tar.gz</small></span></a>
+                <button class="action-btn" data-toast="升级检查已开始"><svg class="ico"><use href="#i-refresh"></use></svg><span><b>固件升级</b><small>检查并安装系统更新</small></span></button>
+                <button class="action-btn" data-toast="密码修改窗口已打开"><svg class="ico"><use href="#i-shield"></use></svg><span><b>修改密码</b><small>更新管理员登录凭据</small></span></button>
+                <button class="action-btn danger" data-toast="重启确认已弹出"><svg class="ico"><use href="#i-power"></use></svg><span><b>重启系统</b><small>中断网络约 30 秒</small></span></button>
+              </div>
+            </div>
+            <div class="tab-panel" data-tab-panel="system" data-tab="update">
+              <table class="table"><thead><tr><th>时间</th><th>版本</th><th>内容</th><th>结果</th></tr></thead><tbody>
+                <tr><td>2026-12-14 03:12</td><td>v0.2.0</td><td>新增系统指标采集与配置 API</td><td><span class="badge badge-ok">成功</span></td></tr>
+                <tr><td>2026-12-11 21:40</td><td>v0.1.2</td><td>修复双线分流权重计算</td><td><span class="badge badge-ok">成功</span></td></tr>
+                <tr><td>2026-12-08 09:15</td><td>v0.1.0</td><td>初始版本发布</td><td><span class="badge badge-ok">成功</span></td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 管理员 -->
+        <section class="page" id="page-admin">
+          <div class="page-head"><div><h1>管理员</h1><p>后台账号、角色与登录安全策略</p></div><button class="btn btn-primary" data-toast="新建管理员窗口已打开"><svg class="ico"><use href="#i-plus"></use></svg>新建管理员</button></div>
+          <div class="card">
+            <div class="card-head"><h2>管理员列表</h2><span class="muted">共 3 个账号</span></div>
+            <table class="table"><thead><tr><th>用户名</th><th>角色</th><th>最后登录</th><th>来源 IP</th><th>双因素认证</th><th>状态</th><th>操作</th></tr></thead><tbody>
+              <tr><td>admin</td><td>超级管理员</td><td>2026-12-14 03:36</td><td>192.168.1.23</td><td><span class="badge badge-ok">已开启</span></td><td><span class="badge badge-ok">正常</span></td><td><button class="btn btn-xs" data-toast="正在编辑 admin">编辑</button></td></tr>
+              <tr><td>netops</td><td>网络管理员</td><td>2026-12-13 18:22</td><td>192.168.1.31</td><td><span class="badge badge-muted">未开启</span></td><td><span class="badge badge-ok">正常</span></td><td><button class="btn btn-xs" data-toast="正在编辑 netops">编辑</button></td></tr>
+              <tr><td>guest</td><td>只读用户</td><td>2026-12-10 10:05</td><td>192.168.2.18</td><td><span class="badge badge-muted">未开启</span></td><td><span class="badge badge-muted">已停用</span></td><td><button class="btn btn-xs" data-toast="正在编辑 guest">编辑</button></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>登录安全策略</h2></div>
+            <div class="option-grid">
+              <label class="check-line"><input type="checkbox" checked> 密码最小长度 12 位</label>
+              <label class="check-line"><input type="checkbox" checked> 登录失败 5 次锁定 10 分钟</label>
+              <label class="check-line"><input type="checkbox"> 强制启用双因素认证</label>
+              <label class="check-line"><input type="checkbox" checked> 仅允许局域网访问管理页</label>
+              <label class="check-line"><input type="checkbox" checked> 记录所有登录事件</label>
+              <label class="check-line"><input type="checkbox"> 30 天未登录自动停用</label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 定时任务 -->
+        <section class="page" id="page-tasks">
+          <div class="page-head"><div><h1>定时任务</h1><p>基于 cron 的自动维护与检查任务</p></div><button class="btn btn-primary" data-toast="定时任务已启用">启用全部</button></div>
+          <div class="card">
+            <div class="card-head"><h2>任务列表</h2><span class="muted">共 4 个任务</span></div>
+            <table class="table"><thead><tr><th>任务名称</th><th>类型</th><th>执行时间</th><th>命令</th><th>状态</th><th>下次执行</th><th>操作</th></tr></thead><tbody id="tasksBody">
+              <tr><td>每日配置备份</td><td>备份</td><td>每天 02:00</td><td>/usr/bin/router-backup</td><td><span class="badge badge-ok">启用</span></td><td>12-15 02:00</td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>日志轮转</td><td>维护</td><td>每天 03:00</td><td>logrotate -f /etc/logrotate.d/router</td><td><span class="badge badge-ok">启用</span></td><td>12-15 03:00</td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>线路质量检查</td><td>检测</td><td>每小时</td><td>/usr/bin/check-wans</td><td><span class="badge badge-ok">启用</span></td><td>12-14 04:00</td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+            </tbody></table>
+          </div>
+          <form class="card form-card form-inline" id="taskForm" data-add-target="#tasksBody" data-extra-cell="--" onsubmit="return false">
+            <div class="card-head"><h2>添加定时任务</h2></div>
+            <div class="form-grid">
+              <label>任务名称<input class="input" value="每周系统更新"></label>
+              <label>任务类型<select class="input"><option>维护</option><option>备份</option><option>检测</option></select></label>
+              <label>执行时间<input class="input" value="每周日 04:00"></label>
+              <label>执行命令<input class="input" value="apt-get update && apt-get upgrade -y"></label>
+            </div>
+            <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg>添加任务</button>
+          </form>
+        </section>
+
+        <!-- 重启与定时 -->
+        <section class="page" id="page-reboot">
+          <div class="page-head">
+            <div><h1>重启与定时</h1><p>系统重启方式与定时计划管理</p></div>
+            <div class="head-actions">
+              <button class="btn" id="cancelReboot"><svg class="ico"><use href="#i-file"></use></svg>取消计划</button>
+              <button class="btn btn-danger" id="rebootNow"><svg class="ico"><use href="#i-power"></use></svg>立即重启</button>
+            </div>
+          </div>
+          <div class="notice">立即重启需要 root 权限，并会弹出二次确认；演示模式只显示提示，不会真正重启。定时计划通过 cron / systemd timer 实现，重启后继续生效。</div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">运行时长</div><div class="stat-value" id="rebootUptime">--</div><div class="stat-foot" id="rebootBootTime">读取 /proc/uptime</div></div>
+            <div class="stat-card"><div class="stat-label">上次启动</div><div class="stat-value" id="rebootLastBoot">--</div><div class="stat-foot">来自 uptime -s</div></div>
+            <div class="stat-card"><div class="stat-label">下次计划</div><div class="stat-value" id="rebootNextRun">未设置</div><div class="stat-foot" id="rebootPlanState">定时重启已关闭</div></div>
+            <div class="stat-card"><div class="stat-label">今日重启</div><div class="stat-value" id="rebootTodayCount">0</div><div class="stat-foot">次 · 按启动记录统计</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>重启方式对照</h2><span class="muted">按影响范围由轻到重</span></div>
+            <table class="table"><thead><tr><th>方式</th><th>命令示例</th><th>特点</th><th>适用场景</th><th>风险</th></tr></thead><tbody>
+              <tr><td>服务重启</td><td><code>systemctl restart debian-router</code></td><td>只重启控制服务，网络不中断</td><td>配置热更新、服务卡死</td><td><span class="badge badge-ok">低</span></td></tr>
+              <tr><td>软重启</td><td><code>systemctl reboot</code></td><td>正常结束进程后重启，推荐</td><td>日常维护、升级后</td><td><span class="badge badge-blue">中</span></td></tr>
+              <tr><td>定时重启</td><td><code>shutdown -r 03:00</code></td><td>到点自动执行软重启</td><td>每日/每周维护窗口</td><td><span class="badge badge-blue">中</span></td></tr>
+              <tr><td>硬重启</td><td><code>reboot -f</code></td><td>不落盘直接重启，可能丢数据</td><td>系统完全无响应的救援</td><td><span class="badge badge-muted">高</span></td></tr>
+              <tr><td>关机</td><td><code>systemctl poweroff</code></td><td>完全断电，需手动开机</td><td>长期停机、搬迁</td><td><span class="badge badge-muted">高</span></td></tr>
+              <tr><td>恢复出厂并重启</td><td>清空配置 + <code>reboot</code></td><td>删除配置后重启，回到默认</td><td>设备转交、配置错乱</td><td><span class="badge badge-muted">极高</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>立即操作</h2><span class="muted">均需二次确认</span></div>
+            <div class="action-list">
+              <button class="action-btn" data-reboot-kind="service"><svg class="ico"><use href="#i-refresh"></use></svg><span><b>重启控制服务</b><small>不断网，立即重新加载配置</small></span></button>
+              <button class="action-btn" data-reboot-kind="soft"><svg class="ico"><use href="#i-power"></use></svg><span><b>软重启系统</b><small>正常关机流程，约 30 秒恢复</small></span></button>
+              <button class="action-btn danger" data-reboot-kind="hard"><svg class="ico"><use href="#i-power"></use></svg><span><b>强制重启</b><small>跳过关机流程，仅救援时使用</small></span></button>
+              <button class="action-btn danger" data-reboot-kind="poweroff"><svg class="ico"><use href="#i-power"></use></svg><span><b>关机</b><small>完全断电，需要手动开机</small></span></button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>定时重启配置</h2><label class="switch"><input type="checkbox" id="rebootEnabled"><span></span></label></div>
+            <form class="form-card" id="rebootForm" onsubmit="return false">
+              <label>计划方式<select class="input" id="rebootMode"><option value="daily">每天</option><option value="once">一次性</option><option value="weekly">每周</option><option value="delay">延迟重启</option></select></label>
+              <label id="rebootTimeRow">执行时间<input class="input" id="rebootTime" type="time" value="03:00"><span class="hint">每天/每周/一次性</span></label>
+              <label id="rebootWeekdayRow">星期<select class="input" id="rebootWeekday"><option value="0">周日</option><option value="1">周一</option><option value="2">周二</option><option value="3">周三</option><option value="4">周四</option><option value="5">周五</option><option value="6">周六</option></select></label>
+              <label id="rebootDelayRow">延迟分钟<input class="input" id="rebootDelay" type="number" min="1" value="30"><span class="hint">延迟重启时生效</span></label>
+              <label class="check-line"><input type="checkbox" id="rebootSkipBusy" checked> 避开业务高峰（延迟窗口内无下载时执行）</label>
+              <button class="btn btn-primary" type="button" id="saveReboot">保存定时计划</button>
+            </form>
+            <pre class="pre-box" id="rebootCronPreview" style="margin-top:14px">0 3 * * * root /sbin/reboot</pre>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>计划任务</h2><span class="muted" id="rebootPlanCount">共 0 个计划</span></div>
+            <table class="table"><thead><tr><th>名称</th><th>方式</th><th>执行时间</th><th>命令</th><th>状态</th><th>下次执行</th><th>操作</th></tr></thead><tbody id="rebootPlanRows">
+              <tr data-role="daily"><td>每日维护重启</td><td>每天</td><td>03:00</td><td><code>shutdown -r 03:00</code></td><td><span class="badge badge-ok">启用</span></td><td>明天 03:00</td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+            </tbody></table>
+            <form class="form-card form-inline" id="rebootPlanForm" onsubmit="return false" style="margin-top:14px">
+              <div class="form-grid">
+                <label>计划名称<input class="input" id="planName" value="每周维护重启"></label>
+                <label>方式<select class="input" id="planMode"><option>每天</option><option>每周</option><option>一次性</option><option>延迟</option></select></label>
+                <label>执行时间<input class="input" id="planTime" type="time" value="04:00"></label>
+                <label>命令<input class="input" id="planCommand" value="shutdown -r 04:00"></label>
+              </div>
+              <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg>添加计划</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>命令速查</h2><div class="tabs">
+              <button class="tab active" data-tab-group="reboot" data-tab="now">立即重启</button>
+              <button class="tab" data-tab-group="reboot" data-tab="schedule">定时重启</button>
+              <button class="tab" data-tab-group="reboot" data-tab="cancel">取消定时</button>
+              <button class="tab" data-tab-group="reboot" data-tab="timer">systemd timer</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="reboot" data-tab="now"><pre class="pre-box"># 软重启（推荐）
+sudo systemctl reboot
+sudo reboot
+
+# 只重启控制服务，网络不中断
+sudo systemctl restart debian-router
+
+# 强制重启 / 关机（谨慎）
+sudo reboot -f
+sudo systemctl poweroff</pre></div>
+            <div class="tab-panel" data-tab-panel="reboot" data-tab="schedule"><pre class="pre-box"># 今天 03:00 重启
+sudo shutdown -r 03:00
+
+# 30 分钟后重启
+sudo shutdown -r +30
+
+# cron：每天 03:00 自动重启
+echo '0 3 * * * root /sbin/reboot' | sudo tee /etc/cron.d/router-reboot
+
+# 每周日凌晨 03:00
+echo '0 3 * * 0 root /sbin/reboot' | sudo tee /etc/cron.d/router-reboot-weekly</pre></div>
+            <div class="tab-panel" data-tab-panel="reboot" data-tab="cancel"><pre class="pre-box"># 取消已挂起的 shutdown 重启
+sudo shutdown -c
+
+# 删除 cron 定时重启
+sudo rm -f /etc/cron.d/router-reboot
+sudo rm -f /etc/cron.d/router-reboot-weekly
+
+# 停用 systemd timer
+sudo systemctl disable --now router-reboot.timer</pre></div>
+            <div class="tab-panel" data-tab-panel="reboot" data-tab="timer"><pre class="pre-box"># /etc/systemd/system/router-reboot.timer
+[Unit]
+Description=Daily Router Reboot
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+
+# /etc/systemd/system/router-reboot.service
+[Service]
+Type=oneshot
+ExecStart=/sbin/reboot
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now router-reboot.timer
+systemctl list-timers | grep reboot</pre></div>
+          </div>
+        </section>
+
+        <!-- VPN 总览 -->
+        <section class="page" id="page-vpn">
+          <div class="page-head"><div><h1>虚拟专网总览</h1><p>加密组网、内网穿透与规则代理统一管理</p></div><button class="btn btn-primary" data-toast="新建隧道窗口已打开"><svg class="ico"><use href="#i-plus"></use></svg>新建隧道</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">活跃隧道</div><div class="stat-value">4</div><div class="stat-foot">WireGuard 1 · EasyTier 1 · NPS 1 · Mihomo 1</div></div>
+            <div class="stat-card"><div class="stat-label">在线节点</div><div class="stat-value">12</div><div class="stat-foot">本地 4 · 远端 8</div></div>
+            <div class="stat-card"><div class="stat-label">今日流量</div><div class="stat-value">18.6 <small>GB</small></div><div class="stat-foot">出站 12.4 · 入站 6.2</div></div>
+            <div class="stat-card"><div class="stat-label">代理规则</div><div class="stat-value">42</div><div class="stat-foot">Mihomo 规则集</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>隧道列表</h2><div class="toolbar" id="vpnFilter">
+              <button class="chip active" data-filter-group="vpn" data-filter="all">全部</button>
+              <button class="chip" data-filter-group="vpn" data-filter="WireGuard">WireGuard</button>
+              <button class="chip" data-filter-group="vpn" data-filter="EasyTier">EasyTier</button>
+              <button class="chip" data-filter-group="vpn" data-filter="NPS">NPS</button>
+              <button class="chip" data-filter-group="vpn" data-filter="Mihomo">Mihomo</button>
+            </div></div>
+            <table class="table"><thead><tr><th>名称</th><th>类型</th><th>端点 / 地址</th><th>加密</th><th>今日流量</th><th>状态</th><th>操作</th></tr></thead><tbody id="vpnTunnels">
+              <tr data-role="WireGuard"><td>office-wg</td><td>WireGuard</td><td>10.8.0.1/24 : 51820</td><td>ChaCha20</td><td>4.2 GB</td><td><span class="badge badge-ok">运行中</span></td><td><button class="btn btn-xs" data-toast="正在管理 office-wg">管理</button></td></tr>
+              <tr data-role="EasyTier"><td>home-network</td><td>EasyTier</td><td>10.1.1.1/24 · 3 节点</td><td>AES-GCM</td><td>6.8 GB</td><td><span class="badge badge-ok">运行中</span></td><td><button class="btn btn-xs" data-toast="正在管理 home-network">管理</button></td></tr>
+              <tr data-role="NPS"><td>nas-tunnel</td><td>NPS / NPC</td><td>nps.example.com : 8024</td><td>AES</td><td>2.1 GB</td><td><span class="badge badge-ok">运行中</span></td><td><button class="btn btn-xs" data-toast="正在管理 nas-tunnel">管理</button></td></tr>
+              <tr data-role="Mihomo"><td>proxy-gateway</td><td>Mihomo</td><td>mixed : 7890 · TUN</td><td>TLS / QUIC</td><td>5.5 GB</td><td><span class="badge badge-ok">运行中</span></td><td><button class="btn btn-xs" data-toast="正在管理 proxy-gateway">管理</button></td></tr>
+              <tr data-role="OpenVPN"><td>backup-ovpn</td><td>OpenVPN</td><td>10.9.0.1/24 : 1194</td><td>AES-256-GCM</td><td>--</td><td><span class="badge badge-muted">已停用</span></td><td><button class="btn btn-xs" data-toast="正在管理 backup-ovpn">管理</button></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>工具定位</h2><span class="muted">按需求选择，而不是互相替代</span></div>
+            <table class="table"><thead><tr><th>工具</th><th>定位</th><th>典型用途</th><th>公网 IP</th><th>特点</th></tr></thead><tbody>
+              <tr><td><b>WireGuard</b></td><td>高性能加密 VPN</td><td>站点到站点、远程接入</td><td>服务端需要</td><td>内核态、握手快、配置极简</td></tr>
+              <tr><td><b>EasyTier</b></td><td>去中心化异地组网</td><td>多台设备组虚拟局域网</td><td>可不依赖</td><td>Rust 实现、NAT 穿透、智能路由</td></tr>
+              <tr><td><b>NPS / NPC</b></td><td>内网穿透与端口映射</td><td>远程访问 NAS、Web、RDP</td><td>服务端需要</td><td>多协议、多用户、Web 管理</td></tr>
+              <tr><td><b>Mihomo</b></td><td>规则代理内核</td><td>按域名/IP 分流上网流量</td><td>不需要</td><td>多协议节点、策略组、TUN 模式</td></tr>
+              <tr><td><b>OpenVPN</b></td><td>成熟通用 VPN</td><td>兼容性要求高的场景</td><td>服务端需要</td><td>生态成熟、证书体系完善</td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- WireGuard -->
+        <section class="page" id="page-wireguard">
+          <div class="page-head"><div><h1>WireGuard</h1><p>高性能内核态加密 VPN 隧道</p></div><button class="btn btn-primary" data-toast="WireGuard 配置已应用">应用配置</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">接口</div><div class="stat-value">wg0</div><div class="stat-foot">已启动</div></div>
+            <div class="stat-card"><div class="stat-label">监听端口</div><div class="stat-value">51820</div><div class="stat-foot">UDP</div></div>
+            <div class="stat-card"><div class="stat-label">对端数量</div><div class="stat-value">3</div><div class="stat-foot">2 在线 · 1 离线</div></div>
+            <div class="stat-card"><div class="stat-label">今日流量</div><div class="stat-value">4.2 <small>GB</small></div><div class="stat-foot">接收 1.8 · 发送 2.4</div></div>
+          </div>
+          <form class="card form-card" onsubmit="return false">
+            <div class="card-head"><h2>接口配置</h2><button class="btn btn-xs" data-toast="密钥对已生成">生成密钥对</button></div>
+            <div class="form-grid">
+              <label>监听端口<input class="input" value="51820"></label>
+              <label>隧道地址<input class="input" value="10.8.0.1/24"></label>
+              <label>MTU<input class="input" value="1420"></label>
+              <label>私钥<input class="input" type="password" value="********************************"></label>
+              <label>公钥<input class="input" value="8fK2x...pQ7m="></label>
+            </div>
+            <label class="check-line"><input type="checkbox" checked> 启用 wg0 接口</label>
+          </form>
+          <div class="card">
+            <div class="card-head"><h2>对端列表</h2><button class="btn btn-xs" data-toast="新建对端"><svg class="ico"><use href="#i-plus"></use></svg>添加对端</button></div>
+            <table class="table"><thead><tr><th>名称</th><th>公钥</th><th>隧道地址</th><th>Endpoint</th><th>最近握手</th><th>流量</th><th>状态</th></tr></thead><tbody>
+              <tr><td>office-router</td><td>9xL1a...bT3k=</td><td>10.8.0.2/32</td><td>203.0.113.8:51820</td><td>2 分钟前</td><td>1.2 GB</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>laptop-zhang</td><td>4pQ8c...nM2s=</td><td>10.8.0.3/32</td><td>动态</td><td>18 分钟前</td><td>640 MB</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>backup-site</td><td>2vR6d...hJ9w=</td><td>10.8.0.4/32</td><td>198.51.100.2:51820</td><td>3 天前</td><td>--</td><td><span class="badge badge-muted">离线</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- EasyTier -->
+        <section class="page" id="page-easytier">
+          <div class="page-head"><div><h1>EasyTier</h1><p>基于 Rust 的去中心化异地组网，支持 NAT 穿透与子网代理</p></div><button class="btn btn-primary" data-toast="EasyTier 配置已应用">应用配置</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">网络名称</div><div class="stat-value" style="font-size:18px">home-network</div><div class="stat-foot">共享密钥已设置</div></div>
+            <div class="stat-card"><div class="stat-label">在线节点</div><div class="stat-value">3</div><div class="stat-foot">含 1 个子网代理</div></div>
+            <div class="stat-card"><div class="stat-label">加密方式</div><div class="stat-value" style="font-size:18px">AES-GCM</div><div class="stat-foot">可切换 WireGuard</div></div>
+            <div class="stat-card"><div class="stat-label">NAT 穿透</div><div class="stat-value text-ok">成功</div><div class="stat-foot">UDP + IPv6</div></div>
+          </div>
+          <form class="card form-card" onsubmit="return false">
+            <div class="card-head"><h2>加入网络</h2><span class="muted">easytier-core</span></div>
+            <div class="form-grid">
+              <label>网络名称<input class="input" value="home-network"></label>
+              <label>网络密钥<input class="input" type="password" value="********"></label>
+              <label>本机节点名<input class="input" value="debian-router"></label>
+              <label>虚拟 IP<input class="input" value="10.1.1.1/24"></label>
+              <label>共享节点<input class="input" value="public.easytier.cn:11010"></label>
+            </div>
+            <label class="check-line"><input type="checkbox" checked> 启用子网代理（192.168.1.0/24）</label>
+            <label class="check-line"><input type="checkbox" checked> 开启智能路由与延迟优先</label>
+          </form>
+          <div class="card">
+            <div class="card-head"><h2>节点列表</h2><span class="muted">P2P 直连优先</span></div>
+            <table class="table"><thead><tr><th>节点</th><th>虚拟 IP</th><th>角色</th><th>连接协议</th><th>延迟</th><th>子网代理</th><th>状态</th></tr></thead><tbody>
+              <tr><td>debian-router</td><td>10.1.1.1</td><td>本机</td><td>--</td><td>--</td><td>192.168.1.0/24</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>nas-node</td><td>10.1.1.2</td><td>对等节点</td><td>UDP 直连</td><td>12 ms</td><td>192.168.5.0/24</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>office-pc</td><td>10.1.1.3</td><td>对等节点</td><td>WSS 中继</td><td>68 ms</td><td>--</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>phone-zhang</td><td>10.1.1.4</td><td>移动节点</td><td>UDP</td><td>--</td><td>--</td><td><span class="badge badge-muted">离线</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- NPS / NPC -->
+        <section class="page" id="page-nps">
+          <div class="page-head"><div><h1>NPS 与 NPC</h1><p>内网穿透服务端与客户端隧道管理</p></div><button class="btn btn-primary" data-toast="穿透配置已保存">保存配置</button></div>
+          <div class="card">
+            <div class="card-head"><h2>连接配置</h2><div class="tabs">
+              <button class="tab active" data-tab-group="nps" data-tab="server">服务端 NPS</button>
+              <button class="tab" data-tab-group="nps" data-tab="client">客户端 NPC</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="nps" data-tab="server">
+              <form class="form-grid" onsubmit="return false">
+                <label>服务器地址<input class="input" value="nps.example.com"></label>
+                <label>客户端端口<input class="input" value="8024"></label>
+                <label>Web 管理端口<input class="input" value="8084"></label>
+                <label>连接 Token<input class="input" type="password" value="********"></label>
+                <label>加密方式<select class="input"><option>AES</option><option>TLS</option></select></label>
+              </form>
+            </div>
+            <div class="tab-panel" data-tab-panel="nps" data-tab="client">
+              <form class="form-grid" onsubmit="return false">
+                <label>客户端版本<input class="input" value="v0.26.10"></label>
+                <label>服务端地址<input class="input" value="nps.example.com:8024"></label>
+                <label>验证密钥<input class="input" type="password" value="********"></label>
+                <label>重连间隔<select class="input"><option>5 秒</option><option selected>10 秒</option><option>30 秒</option></select></label>
+                <label>日志级别<select class="input"><option>info</option><option>debug</option></select></label>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>隧道列表</h2><button class="btn btn-xs" data-toast="新建穿透隧道"><svg class="ico"><use href="#i-plus"></use></svg>添加隧道</button></div>
+            <table class="table"><thead><tr><th>隧道名称</th><th>协议</th><th>内网目标</th><th>公网端口</th><th>域名</th><th>今日流量</th><th>状态</th></tr></thead><tbody>
+              <tr><td>nas-http</td><td>http</td><td>192.168.1.10:5000</td><td>80</td><td>nas.example.com</td><td>1.4 GB</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>nas-ssh</td><td>tcp</td><td>192.168.1.10:22</td><td>10022</td><td>--</td><td>86 MB</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>rdp-office</td><td>tcp</td><td>192.168.1.23:3389</td><td>10389</td><td>--</td><td>620 MB</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>dns-tunnel</td><td>udp</td><td>192.168.1.1:53</td><td>10530</td><td>--</td><td>24 MB</td><td><span class="badge badge-muted">停用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- Mihomo -->
+        <section class="page" id="page-mihomo">
+          <div class="page-head"><div><h1>Mihomo</h1><p>Clash.Meta 内核：多协议代理与规则分流</p></div><div class="head-actions"><span class="stat-foot" id="mihomoStamp">--</span><button class="btn btn-primary" id="mihomoReload">重载配置</button></div></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">运行模式</div><div class="stat-value" style="font-size:18px" id="mhMode">--</div><div class="stat-foot" id="mhVersion">--</div></div>
+            <div class="stat-card"><div class="stat-label">代理节点</div><div class="stat-value" id="mhNodes">--</div><div class="stat-foot" id="mhGroups">-- 个策略组</div></div>
+            <div class="stat-card"><div class="stat-label">当前节点</div><div class="stat-value" style="font-size:18px" id="mhCurrent">--</div><div class="stat-foot" id="mhGroupName">--</div></div>
+            <div class="stat-card"><div class="stat-label">分流规则</div><div class="stat-value" id="mhRules">--</div><div class="stat-foot" id="mhPort">混合端口 --</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>订阅导入</h2><span class="muted">只替换 proxies 与 proxy-groups，端口 / DNS / TUN 等设置保持不变</span></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <input class="input" id="subUrl" placeholder="订阅链接，例如 https://example.com/api/v1/client/subscribe?token=..." style="flex:1;min-width:280px">
+              <button class="btn btn-primary" id="subImportBtn">下载并导入</button>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+              <input type="file" id="yamlFile" accept=".yaml,.yml,.txt" style="flex:1;min-width:280px;font-size:13px">
+              <button class="btn" id="yamlImportBtn">上传 YAML 导入</button>
+            </div>
+            <div class="stat-foot" id="subStatus" style="margin-top:10px">未执行导入。导入前会自动备份原配置，重载失败会自动回滚。</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>内核设置</h2><span class="muted">/etc/mihomo/config.yaml</span></div>
+            <form class="form-grid" onsubmit="return false">
+              <label>运行模式<select class="input"><option>Direct</option><option selected>Rule</option><option>Global</option></select></label>
+              <label>混合端口<input class="input" value="7890"></label>
+              <label>DNS 端口<input class="input" value="1053"></label>
+              <label>外部控制端口<input class="input" value="9090"></label>
+              <label>网络栈<select class="input"><option>system</option><option>gvisor</option><option>mixed</option></select></label>
+            </form>
+            <div class="option-grid" style="margin-top:14px">
+              <label class="check-line"><input type="checkbox" checked> 启用 TUN 模式</label>
+              <label class="check-line"><input type="checkbox" checked> 开启 DNS 劫持</label>
+              <label class="check-line"><input type="checkbox" checked> fake-ip 模式</label>
+              <label class="check-line"><input type="checkbox"> 允许局域网连接</label>
+            </div>
+            <label style="display:block;margin-top:14px;font-size:12px;color:#5b6a7b">配置片段
+              <textarea class="textarea" rows="7">mode: rule
+mixed-port: 7890
+tun:
+  enable: true
+  stack: system
+  dns-hijack:
+    - any:53
+dns:
+  enable: true
+  enhanced-mode: fake-ip</textarea>
+            </label>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>节点与规则</h2><div class="tabs">
+              <button class="tab active" data-tab-group="mihomo" data-tab="nodes">节点</button>
+              <button class="tab" data-tab-group="mihomo" data-tab="groups">策略组</button>
+              <button class="tab" data-tab-group="mihomo" data-tab="rules">规则</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="mihomo" data-tab="nodes">
+              <table class="table"><thead><tr><th>节点</th><th>类型</th><th>策略组</th><th>当前选择</th><th>候选数量</th><th>状态</th></tr></thead><tbody id="mhGroupBody">
+                <tr><td colspan="6">正在读取 mihomo 状态…</td></tr>
+              </tbody></table>
+            </div>
+            <div class="tab-panel" data-tab-panel="mihomo" data-tab="groups">
+              <table class="table"><thead><tr><th>策略组</th><th>类型</th><th>当前选择</th><th>候选节点</th><th>状态</th></tr></thead><tbody id="mhListBody">
+                <tr><td colspan="5">正在读取 mihomo 状态…</td></tr>
+              </tbody></table>
+            </div>
+            <div class="tab-panel" data-tab-panel="mihomo" data-tab="rules">
+              <table class="table"><thead><tr><th>项目</th><th>值</th></tr></thead><tbody id="mhRuleBody">
+                <tr><td>分流规则总数</td><td>--</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- OpenVPN -->
+        <section class="page" id="page-openvpn">
+          <div class="page-head"><div><h1>OpenVPN</h1><p>兼容成熟的 SSL VPN 服务端与客户端</p></div><button class="btn btn-primary" data-toast="OpenVPN 配置已应用">应用配置</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">服务端实例</div><div class="stat-value">1</div><div class="stat-foot">server-udp</div></div>
+            <div class="stat-card"><div class="stat-label">在线客户端</div><div class="stat-value">2</div><div class="stat-foot">共签发 6 张证书</div></div>
+            <div class="stat-card"><div class="stat-label">监听端口</div><div class="stat-value">1194</div><div class="stat-foot">UDP</div></div>
+            <div class="stat-card"><div class="stat-label">加密套件</div><div class="stat-value" style="font-size:18px">AES-256-GCM</div><div class="stat-foot">TLS 1.3</div></div>
+          </div>
+          <form class="card form-card" onsubmit="return false">
+            <div class="card-head"><h2>服务端配置</h2><span class="muted">server.conf</span></div>
+            <div class="form-grid">
+              <label>工作模式<select class="input"><option selected>服务器</option><option>客户端</option></select></label>
+              <label>传输协议<select class="input"><option selected>UDP</option><option>TCP</option></select></label>
+              <label>监听端口<input class="input" value="1194"></label>
+              <label>客户端网段<input class="input" value="10.9.0.0/24"></label>
+              <label>证书有效期<select class="input"><option>1 年</option><option selected>3 年</option><option>5 年</option></select></label>
+            </div>
+            <label class="check-line"><input type="checkbox" checked> 启用 LZ4 压缩</label>
+            <label class="check-line"><input type="checkbox" checked> 客户端之间允许互访</label>
+          </form>
+          <div class="card">
+            <div class="card-head"><h2>实例状态</h2><button class="btn btn-xs" data-toast="证书已签发">签发证书</button></div>
+            <table class="table"><thead><tr><th>实例</th><th>模式</th><th>端口</th><th>网段</th><th>客户端</th><th>状态</th></tr></thead><tbody>
+              <tr><td>server-udp</td><td>服务器</td><td>1194/UDP</td><td>10.9.0.0/24</td><td>2 在线</td><td><span class="badge badge-ok">运行中</span></td></tr>
+              <tr><td>client-backup</td><td>客户端</td><td>--</td><td>--</td><td>--</td><td><span class="badge badge-muted">已停用</span></td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- 穿透总览 -->
+        <section class="page" id="page-tunnel">
+          <div class="page-head"><div><h1>穿透总览</h1><p>内网穿透隧道与动态域名统一管理</p></div><button class="btn btn-primary" data-toast="新建隧道窗口已打开"><svg class="ico"><use href="#i-plus"></use></svg>新建隧道</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">活跃隧道</div><div class="stat-value">4</div><div class="stat-foot">FRP 2 · NPS 1 · Cloudflare 1</div></div>
+            <div class="stat-card"><div class="stat-label">映射服务</div><div class="stat-value">9</div><div class="stat-foot">HTTP 4 · TCP 4 · UDP 1</div></div>
+            <div class="stat-card"><div class="stat-label">今日流量</div><div class="stat-value">6.4 <small>GB</small></div><div class="stat-foot">出站 3.8 · 入站 2.6</div></div>
+            <div class="stat-card"><div class="stat-label">DDNS 域名</div><div class="stat-value">3</div><div class="stat-foot">全部解析正常</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>穿透隧道</h2><div class="toolbar" id="tunnelFilter">
+              <button class="chip active" data-filter-group="tunnel" data-filter="all">全部</button>
+              <button class="chip" data-filter-group="tunnel" data-filter="FRP">FRP</button>
+              <button class="chip" data-filter-group="tunnel" data-filter="NPS">NPS</button>
+              <button class="chip" data-filter-group="tunnel" data-filter="Cloudflare">Cloudflare</button>
+            </div></div>
+            <table class="table"><thead><tr><th>名称</th><th>工具</th><th>内网目标</th><th>公网入口</th><th>今日流量</th><th>状态</th><th>操作</th></tr></thead><tbody id="tunnelRows">
+              <tr data-role="FRP"><td>nas-frp</td><td>FRP</td><td>192.168.1.10:5000</td><td>frp.example.com:8080</td><td>1.4 GB</td><td><span class="badge badge-ok">在线</span></td><td><button class="btn btn-xs" data-toast="正在管理 nas-frp">管理</button></td></tr>
+              <tr data-role="FRP"><td>ssh-frp</td><td>FRP</td><td>192.168.1.10:22</td><td>frp.example.com:10022</td><td>86 MB</td><td><span class="badge badge-ok">在线</span></td><td><button class="btn btn-xs" data-toast="正在管理 ssh-frp">管理</button></td></tr>
+              <tr data-role="NPS"><td>rdp-nps</td><td>NPS / NPC</td><td>192.168.1.23:3389</td><td>nps.example.com:10389</td><td>620 MB</td><td><span class="badge badge-ok">在线</span></td><td><button class="btn btn-xs" data-toast="正在管理 rdp-nps">管理</button></td></tr>
+              <tr data-role="Cloudflare"><td>web-cf</td><td>Cloudflare Tunnel</td><td>192.168.1.20:80</td><td>home.example.com</td><td>3.6 GB</td><td><span class="badge badge-ok">在线</span></td><td><button class="btn btn-xs" data-toast="正在管理 web-cf">管理</button></td></tr>
+              <tr data-role="FRP"><td>dns-frp</td><td>FRP</td><td>192.168.1.1:53</td><td>frp.example.com:10530</td><td>24 MB</td><td><span class="badge badge-muted">停用</span></td><td><button class="btn btn-xs" data-toast="正在管理 dns-frp">管理</button></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>穿透工具定位</h2><span class="muted">按场景选择，不必互相替代</span></div>
+            <table class="table"><thead><tr><th>工具</th><th>定位</th><th>典型用途</th><th>公网 IP</th><th>特点</th></tr></thead><tbody>
+              <tr><td><b>FRP</b></td><td>反向代理内网穿透</td><td>把内网 TCP/HTTP/UDP 服务映射出去</td><td>服务端需要</td><td>协议丰富、配置灵活、自建可控</td></tr>
+              <tr><td><b>NPS / NPC</b></td><td>内网穿透与端口映射</td><td>远程访问 NAS、Web、RDP、SSH</td><td>服务端需要</td><td>多用户、Web 管理、P2P 模式</td></tr>
+              <tr><td><b>Cloudflare Tunnel</b></td><td>零信任出站隧道</td><td>无公网 IP 暴露 Web 服务</td><td>不需要</td><td>无需开放端口、自带 HTTPS 与 WAF</td></tr>
+              <tr><td><b>ngrok</b></td><td>临时调试穿透</td><td>开发调试、临时演示</td><td>不需要</td><td>开箱即用、随机域名</td></tr>
+              <tr><td><b>Tailscale / ZeroTier</b></td><td>组网式穿透</td><td>设备间组网、远程管理</td><td>通常不需要</td><td>SD-WAN、NAT 穿透、身份验证</td></tr>
+              <tr><td><b>EasyTier</b></td><td>去中心化异地组网</td><td>多设备虚拟局域网与子网代理</td><td>可不依赖</td><td>Rust 实现、智能路由</td></tr>
+            </tbody></table>
+          </div>
+        </section>
+
+        <!-- FRP -->
+        <section class="page" id="page-frp">
+          <div class="page-head"><div><h1>FRP 内网穿透</h1><p>frps 服务端与 frpc 客户端的隧道映射配置</p></div><button class="btn btn-primary" data-toast="FRP 配置已保存">保存配置</button></div>
+          <div class="notice">提示：FRP 采用反向代理，需要在有公网 IP 的机器上部署 frps；本路由器作为 frpc 客户端把内网服务暴露出去。</div>
+          <div class="grid-2">
+            <form class="card form-card" id="frpServerForm" onsubmit="return false">
+              <div class="card-head"><h2>服务端 frps</h2><span class="badge badge-ok">已连接</span></div>
+              <label>服务器地址<input class="input" id="frpServer" value="frp.example.com"></label>
+              <label>服务端端口<input class="input" id="frpServerPort" value="7000"></label>
+              <label>验证 Token<input class="input" id="frpToken" type="password" value="********"></label>
+              <label>HTTP 端口<input class="input" id="frpHttpPort" value="8080"></label>
+              <label class="check-line"><input type="checkbox" id="frpTls" checked> 启用 TLS 加密传输</label>
+            </form>
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>客户端 frpc</h2><span class="muted">运行在路由器</span></div>
+              <label>客户端版本<input class="input" value="v0.61.0"></label>
+              <label>日志级别<select class="input"><option selected>info</option><option>warn</option><option>debug</option></select></label>
+              <label>重连间隔<select class="input"><option>5 秒</option><option selected>10 秒</option><option>30 秒</option></select></label>
+              <label class="check-line"><input type="checkbox" checked> 开机自动启动 frpc</label>
+              <label class="check-line"><input type="checkbox"> 启用 UDP 端口复用（KCP）</label>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>映射规则</h2><span class="muted">共 5 条</span></div>
+            <table class="table"><thead><tr><th>名称</th><th>类型</th><th>内网地址</th><th>公网端口</th><th>自定义域名</th><th>状态</th><th>操作</th></tr></thead><tbody id="frpRules">
+              <tr><td>nas-http</td><td>http</td><td>192.168.1.10:5000</td><td>8080</td><td>nas.example.com</td><td><span class="badge badge-ok">启用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>nas-ssh</td><td>tcp</td><td>192.168.1.10:22</td><td>10022</td><td>--</td><td><span class="badge badge-ok">启用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>rdp-office</td><td>tcp</td><td>192.168.1.23:3389</td><td>10389</td><td>--</td><td><span class="badge badge-ok">启用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+              <tr><td>dns-udp</td><td>udp</td><td>192.168.1.1:53</td><td>10530</td><td>--</td><td><span class="badge badge-muted">停用</span></td><td><button class="btn btn-xs" data-remove-row>删除</button></td></tr>
+            </tbody></table>
+          </div>
+          <form class="card form-card form-inline" id="frpRuleForm" data-add-target="#frpRules" data-extra-cell="," onsubmit="return false" style="margin-top:16px">
+            <div class="card-head"><h2>添加映射</h2></div>
+            <div class="form-grid">
+              <label>名称<input class="input" value="new-service"></label>
+              <label>类型<select class="input"><option>tcp</option><option>udp</option><option>http</option><option>https</option></select></label>
+              <label>内网地址<input class="input" value="192.168.1.50:8080"></label>
+              <label>公网端口<input class="input" value="11080"></label>
+              <label>域名<input class="input" value="--"></label>
+            </div>
+            <button class="btn btn-primary" type="submit"><svg class="ico"><use href="#i-plus"></use></svg>添加映射</button>
+          </form>
+          <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>frpc.toml 配置预览</h2><span class="muted">依据上方表单生成</span></div>
+            <pre class="pre-box">serverAddr = "frp.example.com"
+serverPort = 7000
+auth.token = "********"
+transport.tls.enable = true
+
+[[proxies]]
+name = "nas-http"
+type = "http"
+localIP = "192.168.1.10"
+localPort = 5000
+customDomains = ["nas.example.com"]
+
+[[proxies]]
+name = "nas-ssh"
+type = "tcp"
+localIP = "192.168.1.10"
+localPort = 22
+remotePort = 10022</pre>
+          </div>
+        </section>
+
+        <!-- Cloudflare Tunnel -->
+        <section class="page" id="page-cftunnel">
+          <div class="page-head"><div><h1>Cloudflare Tunnel</h1><p>无需公网 IP 与开放端口的出站安全隧道</p></div><button class="btn btn-primary" data-toast="Cloudflare Tunnel 配置已保存">保存配置</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">隧道状态</div><div class="stat-value text-ok" style="font-size:20px">健康</div><div class="stat-foot">2 个连接器在线</div></div>
+            <div class="stat-card"><div class="stat-label">隧道 ID</div><div class="stat-value" style="font-size:16px">8f3c...a1d2</div><div class="stat-foot">cloudflared</div></div>
+            <div class="stat-card"><div class="stat-label">接入域名</div><div class="stat-value" style="font-size:18px">3 个</div><div class="stat-foot">自动 HTTPS</div></div>
+            <div class="stat-card"><div class="stat-label">今日请求</div><div class="stat-value">12.8 <small>k</small></div><div class="stat-foot">缓存命中 68%</div></div>
+          </div>
+          <div class="notice">提示：Cloudflare Tunnel 由路由器主动向外连接，不需要公网 IP，也无需在防火墙开放入站端口；域名解析与 HTTPS 证书由 Cloudflare 托管。</div>
+          <div class="grid-2">
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>隧道接入</h2><span class="muted">cloudflared</span></div>
+              <label>隧道名称<input class="input" value="home-tunnel"></label>
+              <label>隧道 ID<input class="input" value="8f3c2a10-....-a1d2"></label>
+              <label>访问 Token<input class="input" type="password" value="********"></label>
+              <label>连接器数量<input class="input" value="2"></label>
+              <label class="check-line"><input type="checkbox" checked> 开机自动运行 cloudflared</label>
+            </form>
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>安全策略</h2><span class="badge badge-ok">零信任</span></div>
+              <label>访问策略<select class="input"><option>公开访问</option><option selected>邮箱验证码</option><option>SSO 单点登录</option></select></label>
+              <label>允许邮箱<textarea class="textarea" rows="3">admin@example.com</textarea></label>
+              <label>HTTP 端口<input class="input" value="80"></label>
+              <label class="check-line"><input type="checkbox" checked> 启用 WAF 与 DDoS 防护</label>
+              <label class="check-line"><input type="checkbox" checked> 只允许 Cloudflare 回源</label>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Ingress 路由规则</h2><span class="muted">按从上到下顺序匹配</span></div>
+            <table class="table"><thead><tr><th>主机名</th><th>路径</th><th>内网服务</th><th>协议</th><th>状态</th></tr></thead><tbody>
+              <tr><td>home.example.com</td><td>/*</td><td>192.168.1.20:80</td><td>HTTP</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>nas.example.com</td><td>/*</td><td>192.168.1.10:5000</td><td>HTTP</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>ssh.example.com</td><td>/*</td><td>192.168.1.10:22</td><td>TCP</td><td><span class="badge badge-ok">在线</span></td></tr>
+              <tr><td>--</td><td>--</td><td>http_status:404</td><td>--</td><td><span class="badge badge-muted">默认</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>部署命令</h2><div class="tabs">
+              <button class="tab active" data-tab-group="cf" data-tab="install">安装运行</button>
+              <button class="tab" data-tab-group="cf" data-tab="config">配置示例</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="cf" data-tab="install">
+              <pre class="pre-box"># 安装 cloudflared（Debian 12）
+curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
+sudo dpkg -i cloudflared.deb
+
+# 登录并创建隧道（在浏览器完成授权）
+cloudflared tunnel login
+cloudflared tunnel create home-tunnel
+
+# 配置 DNS 并后台运行
+cloudflared tunnel route dns home-tunnel home.example.com
+cloudflared tunnel run home-tunnel</pre>
+            </div>
+            <div class="tab-panel" data-tab-panel="cf" data-tab="config">
+              <pre class="pre-box"># /etc/cloudflared/config.yml
+tunnel: 8f3c2a10-....-a1d2
+credentials-file: /etc/cloudflared/8f3c2a10-....-a1d2.json
+
+ingress:
+  - hostname: home.example.com
+    service: http://192.168.1.20:80
+  - hostname: nas.example.com
+    service: http://192.168.1.10:5000
+  - hostname: ssh.example.com
+    service: tcp://192.168.1.10:22
+  - service: http_status:404
+
+# 注册为系统服务
+sudo cloudflared service install
+sudo systemctl enable --now cloudflared</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- DDNS 设置 -->
+        <section class="page" id="page-ddns">
+          <div class="page-head"><div><h1>DDNS 设置</h1><p>动态域名解析：把变化的公网 IP 绑定到固定域名</p></div><button class="btn btn-primary" id="saveDdns">保存配置</button></div>
+          <div class="stat-grid stat-grid-4">
+            <div class="stat-card"><div class="stat-label">当前公网 IP</div><div class="stat-value" id="ddnsPublicIp" style="font-size:19px">223.104.x.x</div><div class="stat-foot">最近检测：刚刚</div></div>
+            <div class="stat-card"><div class="stat-label">DDNS 状态</div><div class="stat-value text-ok" id="ddnsStateText" style="font-size:20px">运行中</div><div class="stat-foot">每 5 分钟检查一次</div></div>
+            <div class="stat-card"><div class="stat-label">域名记录</div><div class="stat-value">3</div><div class="stat-foot">A 记录 2 · AAAA 1</div></div>
+            <div class="stat-card"><div class="stat-label">上次更新</div><div class="stat-value" style="font-size:17px" id="ddnsLastUpdate">12:55:03</div><div class="stat-foot">解析值与公网 IP 一致</div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h2>全局 DDNS</h2><label class="switch"><input type="checkbox" id="ddnsEnabled" checked><span></span></label></div>
+            <div class="notice" style="margin-bottom:0">提示：DDNS 通过定时脚本调用服务商 API 更新解析记录。若公网 IP 被运营商 NAT（如 100.64.x.x、10.x.x.x），DDNS 无法直接映射，需配合 FRP 或 Cloudflare Tunnel。</div>
+          </div>
+          <div class="grid-2">
+            <form class="card form-card" id="ddnsForm" onsubmit="return false">
+              <div class="card-head"><h2>服务商与域名</h2><span class="muted">API 自动更新</span></div>
+              <label>服务商<select class="input" id="ddnsProvider"><option>阿里云 DNS</option><option>腾讯云 DNSPod</option><option>Cloudflare</option><option>花生壳</option><option>No-IP</option><option>DuckDNS</option><option>自定义脚本</option></select></label>
+              <label>主域名<input class="input" id="ddnsDomain" value="home.example.com"></label>
+              <label>记录类型<select class="input" id="ddnsRecordType"><option>A（IPv4）</option><option>AAAA（IPv6）</option></select></label>
+              <label>TTL<select class="input" id="ddnsTtl"><option>60 秒</option><option selected>600 秒</option><option>1800 秒</option></select></label>
+              <label>更新周期<select class="input" id="ddnsInterval"><option>1 分钟</option><option selected>5 分钟</option><option>10 分钟</option></select></label>
+            </form>
+            <form class="card form-card" onsubmit="return false">
+              <div class="card-head"><h2>认证信息</h2><span class="muted">仅保存在本地配置</span></div>
+              <label>Access Key ID<input class="input" id="ddnsAccessId" type="password" value="********"></label>
+              <label>Access Key Secret<input class="input" id="ddnsAccessSecret" type="password" value="********"></label>
+              <label>IP 检测服务<select class="input" id="ddnsIpService"><option>myip.ipip.net</option><option>api.ipify.org</option><option>ifconfig.me</option></select></label>
+              <label class="check-line"><input type="checkbox" id="ddnsIpv6" checked> 同时更新 IPv6（AAAA）记录</label>
+              <label class="check-line"><input type="checkbox" id="ddnsForce"> IP 未变化时也强制更新</label>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>域名解析记录</h2><button class="btn btn-xs" data-toast="域名记录已刷新"><svg class="ico"><use href="#i-refresh"></use></svg>刷新</button></div>
+            <table class="table"><thead><tr><th>域名</th><th>类型</th><th>当前解析值</th><th>TTL</th><th>公网 IP</th><th>状态</th></tr></thead><tbody id="ddnsRecords">
+              <tr><td>home.example.com</td><td>A</td><td>223.104.x.x</td><td>600</td><td>223.104.x.x</td><td><span class="badge badge-ok">一致</span></td></tr>
+              <tr><td>nas.example.com</td><td>A</td><td>223.104.x.x</td><td>600</td><td>223.104.x.x</td><td><span class="badge badge-ok">一致</span></td></tr>
+              <tr><td>home.example.com</td><td>AAAA</td><td>2409:8a55:1::1</td><td>600</td><td>2409:8a55:1::1</td><td><span class="badge badge-ok">一致</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>更新原理与命令</h2><div class="tabs">
+              <button class="tab active" data-tab-group="ddns" data-tab="detect">检测公网 IP</button>
+              <button class="tab" data-tab-group="ddns" data-tab="aliyun">阿里云示例</button>
+              <button class="tab" data-tab-group="ddns" data-tab="timer">定时更新</button>
+            </div></div>
+            <div class="tab-panel active" data-tab-panel="ddns" data-tab="detect">
+              <p class="muted" style="font-size:12px;margin:0 0 10px">DDNS 首先要得到当前出口公网 IP，再与 DNS 记录比对，不一致才调用 API 更新：</p>
+              <pre class="pre-box"># 获取公网 IPv4
+curl -s https://api.ipify.org
+# 获取公网 IPv6
+curl -s -6 https://api64.ipify.org
+
+# 判断是否被运营商 NAT（内网地址无法做 DDNS）
+ip -4 addr show | grep -oE 'inet (100\.64|10\.|192\.168)\.' </pre>
+            </div>
+            <div class="tab-panel" data-tab-panel="ddns" data-tab="aliyun">
+              <p class="muted" style="font-size:12px;margin:0 0 10px">以阿里云 DNS 为例，调用 DescribeSubDomainRecords 查询、UpdateDomainRecord 更新：</p>
+              <pre class="pre-box"># 安装 aliyun-cli 后更新 A 记录
+PUBLIC_IP=$(curl -s https://api.ipify.org)
+aliyun alidns UpdateDomainRecord \
+  --RecordId &lt;记录ID&gt; \
+  --RR home \
+  --Type A \
+  --Value "$PUBLIC_IP"
+
+# 查询记录 ID
+aliyun alidns DescribeSubDomainRecords \
+  --SubDomain home.example.com</pre>
+            </div>
+            <div class="tab-panel" data-tab-panel="ddns" data-tab="timer">
+              <p class="muted" style="font-size:12px;margin:0 0 10px">把更新脚本交给 systemd timer 或 cron 定时执行：</p>
+              <pre class="pre-box"># /etc/systemd/system/ddns.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ddns-update.sh
+
+# /etc/systemd/system/ddns.timer
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Unit=ddns.service
+
+sudo systemctl enable --now ddns.timer
+# 或 cron：*/5 * * * * /usr/local/bin/ddns-update.sh</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- DDNS 更新记录 -->
+        <section class="page" id="page-ddnslog">
+          <div class="page-head"><div><h1>DDNS 更新记录</h1><p>域名解析更新历史与服务商对照</p></div><button class="btn btn-primary" data-toast="已立即触发一次 DDNS 更新">立即更新</button></div>
+          <div class="card">
+            <div class="card-head"><h2>更新历史</h2><div class="toolbar" id="ddnsLogFilter">
+              <button class="chip active" data-filter-group="ddnslog" data-filter="all">全部</button>
+              <button class="chip" data-filter-group="ddnslog" data-filter="success">成功</button>
+              <button class="chip" data-filter-group="ddnslog" data-filter="skip">未变化</button>
+              <button class="chip" data-filter-group="ddnslog" data-filter="fail">失败</button>
+            </div></div>
+            <table class="table"><thead><tr><th>时间</th><th>域名</th><th>记录类型</th><th>旧 IP</th><th>新 IP</th><th>结果</th></tr></thead><tbody id="ddnsLogRows">
+              <tr data-role="success"><td>2026-12-14 12:55:03</td><td>home.example.com</td><td>A</td><td>223.104.5.12</td><td>223.104.8.31</td><td><span class="badge badge-ok">更新成功</span></td></tr>
+              <tr data-role="success"><td>2026-12-14 12:50:02</td><td>nas.example.com</td><td>A</td><td>223.104.5.12</td><td>223.104.8.31</td><td><span class="badge badge-ok">更新成功</span></td></tr>
+              <tr data-role="skip"><td>2026-12-14 12:45:01</td><td>home.example.com</td><td>AAAA</td><td>2409:8a55:1::1</td><td>2409:8a55:1::1</td><td><span class="badge badge-muted">未变化</span></td></tr>
+              <tr data-role="fail"><td>2026-12-14 10:32:00</td><td>home.example.com</td><td>A</td><td>223.104.4.9</td><td>223.104.5.12</td><td><span class="badge badge-blue">API 超时，已重试</span></td></tr>
+              <tr data-role="success"><td>2026-12-14 10:31:30</td><td>nas.example.com</td><td>A</td><td>223.104.4.9</td><td>223.104.5.12</td><td><span class="badge badge-ok">更新成功</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>服务商对照</h2><span class="muted">按账号所在平台选择</span></div>
+            <table class="table"><thead><tr><th>服务商</th><th>免费额度</th><th>API 方式</th><th>IPv6</th><th>特点</th></tr></thead><tbody>
+              <tr><td><b>阿里云 DNS</b></td><td>免费</td><td>AccessKey / SDK</td><td>支持</td><td>记录多、API 稳定、国内解析快</td></tr>
+              <tr><td><b>腾讯云 DNSPod</b></td><td>免费</td><td>API 密钥 / SDK</td><td>支持</td><td>微信生态、解析稳定</td></tr>
+              <tr><td><b>Cloudflare</b></td><td>免费</td><td>API Token</td><td>支持</td><td>自带 CDN 与 WAF、全球节点</td></tr>
+              <tr><td><b>花生壳</b></td><td>免费/付费</td><td>客户端</td><td>部分支持</td><td>无需自建、适合小白</td></tr>
+              <tr><td><b>No-IP / DuckDNS</b></td><td>免费</td><td>Token 接口</td><td>部分支持</td><td>海外服务、免费域名</td></tr>
+            </tbody></table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">操作已提交</div>
+  <div class="login-mask" id="loginMask" style="display:none">
+    <div class="login-box">
+      <h3>登录 DeRouter</h3>
+      <p>请输入管理面板的账号与密码</p>
+      <input id="loginUser" placeholder="账号" value="admin" autocomplete="username">
+      <input id="loginPass" type="password" placeholder="密码" autocomplete="current-password">
+      <div class="login-err" id="loginErr"></div>
+      <div class="login-actions">
+        <button class="btn" id="loginCancel">稍后</button>
+        <button class="btn btn-primary" id="loginOk">登录</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

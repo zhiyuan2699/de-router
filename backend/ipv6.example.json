@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "wan_mode": "DHCPv6-PD",
+  "prefix_len": "/60",
+  "wan_iface": "eth4",
+  "nat66": false,
+  "lan_mode": "SLAAC（无状态）",
+  "lan_prefix": "2409:8a55:1::/64",
+  "dns_mode": "RDNSS 本地中继",
+  "firewall": true
+}

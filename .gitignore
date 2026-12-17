@@ -1,0 +1,22 @@
+# Rust build output and local binaries
+/target/
+/backend/target/
+/backend/debian-router
+/debian-router
+
+# Local credentials and runtime configuration
+*.env
+.env
+config.json
+ddns.json
+ipv6.json
+tunnel.json
+device-traffic.json
+
+# Editor files
+.DS_Store
+*.swp
+*~
+
+# Web backups
+/web/*.bak.*
